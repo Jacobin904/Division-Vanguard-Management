@@ -89,21 +89,17 @@ function unique(ids) {
 }
 
 function estFil(salon) {
-    return Boolean(
-        salon.isThread?.() ||
-        salon.type === ChannelType.PublicThread ||
-        salon.type === ChannelType.PrivateThread ||
-        salon.type === ChannelType.AnnouncementThread
-    );
+    return salon.isThread?.() ||
+           salon.type === ChannelType.PublicThread ||
+           salon.type === ChannelType.PrivateThread ||
+           salon.type === ChannelType.AnnouncementThread;
 }
 
 function nomCategorie(salon, guild) {
     if (salon.type === ChannelType.GuildCategory) {
         return normaliser(salon.name);
     }
-
     if (!salon.parentId) return '';
-
     const parent = guild.channels.cache.get(salon.parentId);
     return normaliser(parent?.name || '');
 }
@@ -132,21 +128,17 @@ function creerConstructeurOverwrites(guild) {
             }
         } else {
             const role = guild.roles.cache.get(roleId);
-            if (!role) {
-                return;
-            }
+            if (!role) return;
 
             if (!overwrites.has(role.id)) {
                 overwrites.set(role.id, { id: role, allow: new Set(), deny: new Set() });
             }
 
             const overwrite = overwrites.get(role.id);
-
             for (const permission of allow) {
                 overwrite.allow.add(permission);
                 overwrite.deny.delete(permission);
             }
-
             for (const permission of deny) {
                 overwrite.deny.add(permission);
                 overwrite.allow.delete(permission);
@@ -210,7 +202,6 @@ function militairesLecture(builder) {
 
 function modeleStaffUniquement(guild) {
     const builder = creerConstructeurOverwrites(guild);
-
     builder.ajouter(guild.id, [], [
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.ReadMessageHistory,
@@ -218,13 +209,11 @@ function modeleStaffUniquement(guild) {
         PermissionFlagsBits.Connect
     ]);
     staffComplet(builder);
-
     return builder.construire();
 }
 
 function modeleInformationRP(guild) {
     const builder = creerConstructeurOverwrites(guild);
-
     builder.ajouter(guild.id, [
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.ReadMessageHistory
@@ -236,13 +225,11 @@ function modeleInformationRP(guild) {
         PermissionFlagsBits.AddReactions
     ]);
     staffComplet(builder);
-
     return builder.construire();
 }
 
 function modeleAideRecrues(salon, guild) {
     const nom = nomSalon(salon);
-
     const accessibleNouveaux = contient(nom, [
         'prendre rendez vous',
         'information',
@@ -251,7 +238,6 @@ function modeleAideRecrues(salon, guild) {
     ]);
 
     const builder = creerConstructeurOverwrites(guild);
-
     builder.ajouter(guild.id, [], [
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.ReadMessageHistory,
@@ -287,13 +273,7 @@ function modeleAideRecrues(salon, guild) {
 
 function modeleCommunicationGenerale(salon, guild) {
     const nom = nomSalon(salon);
-
-    const lectureSeule = contient(nom, [
-        'support',
-        'partenariat',
-        'notre pub'
-    ]);
-
+    const lectureSeule = contient(nom, ['support', 'partenariat', 'notre pub']);
     const builder = creerConstructeurOverwrites(guild);
 
     if (lectureSeule) {
@@ -317,14 +297,12 @@ function modeleCommunicationGenerale(salon, guild) {
     }
 
     staffComplet(builder);
-
     return builder.construire();
 }
 
 function modeleOperationsMilitaires(salon, guild) {
     const nom = nomSalon(salon);
     const builder = creerConstructeurOverwrites(guild);
-
     builder.ajouter(guild.id, [], [
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.ReadMessageHistory,
@@ -344,7 +322,6 @@ function modeleOperationsMilitaires(salon, guild) {
 
 function modeleEtatMajor(guild) {
     const builder = creerConstructeurOverwrites(guild);
-
     builder.ajouter(guild.id, [], [
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.ReadMessageHistory,
@@ -352,7 +329,6 @@ function modeleEtatMajor(guild) {
         PermissionFlagsBits.Connect
     ]);
     staffComplet(builder);
-
     builder.ajouterGroupe(HAUT_COMMANDMENT, [
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.SendMessages,
@@ -362,14 +338,12 @@ function modeleEtatMajor(guild) {
         PermissionFlagsBits.Speak,
         PermissionFlagsBits.MuteMembers
     ]);
-
     return builder.construire();
 }
 
 function modeleUniteSpeciale(salon, guild) {
     const nom = nomSalon(salon);
     const builder = creerConstructeurOverwrites(guild);
-
     builder.ajouter(guild.id, [], [
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.ReadMessageHistory,
@@ -379,9 +353,8 @@ function modeleUniteSpeciale(salon, guild) {
     staffComplet(builder);
 
     let rolesAutorises = [];
-
     if (contient(nom, ['pilote', 'aerien'])) {
-        rolesAutorises = ROLES.SPECIALITES.filter(id => 
+        rolesAutorises = ROLES.SPECIALITES.filter(id =>
             id === ROLES.SPECIALITES[0] || id === ROLES.SPECIALITES[1]
         );
     } else if (contient(nom, ['forces speciales', 'forces spec'])) {
@@ -408,7 +381,6 @@ function modeleUniteSpeciale(salon, guild) {
 function modeleFormationEtEntrainement(salon, guild) {
     const nom = nomSalon(salon);
     const builder = creerConstructeurOverwrites(guild);
-
     builder.ajouter(guild.id, [], [
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.ReadMessageHistory,
@@ -520,9 +492,7 @@ function modeleVocal(salon, guild) {
         PermissionFlagsBits.Connect,
         PermissionFlagsBits.Speak
     ]);
-
     staffComplet(builder);
-
     return builder.construire();
 }
 
@@ -531,86 +501,40 @@ function detecterModele(salon, guild) {
     const nom = nomSalon(salon);
 
     if (nom === 'moderator only') {
-        return {
-            nom: 'Moderator-only',
-            overwrites: modeleStaffUniquement(guild)
-        };
+        return { nom: 'Moderator-only', overwrites: modeleStaffUniquement(guild) };
     }
-
     if (categorie.includes('information rp')) {
-        return {
-            nom: 'Information RP',
-            overwrites: modeleInformationRP(guild)
-        };
+        return { nom: 'Information RP', overwrites: modeleInformationRP(guild) };
     }
-
     if (categorie.includes('aide recrues') || categorie.includes('aide recrue')) {
-        return {
-            nom: 'Aide Recrues',
-            overwrites: modeleAideRecrues(salon, guild)
-        };
+        return { nom: 'Aide Recrues', overwrites: modeleAideRecrues(salon, guild) };
     }
-
     if (categorie.includes('communication generale')) {
-        return {
-            nom: 'Communication Générale',
-            overwrites: modeleCommunicationGenerale(salon, guild)
-        };
+        return { nom: 'Communication Générale', overwrites: modeleCommunicationGenerale(salon, guild) };
     }
-
     if (categorie.includes('operations militaires')) {
-        return {
-            nom: 'Opérations Militaires',
-            overwrites: modeleOperationsMilitaires(salon, guild)
-        };
+        return { nom: 'Opérations Militaires', overwrites: modeleOperationsMilitaires(salon, guild) };
     }
-
     if (categorie.includes('administration interne')) {
-        return {
-            nom: 'Administration Interne',
-            overwrites: modeleStaffUniquement(guild)
-        };
+        return { nom: 'Administration Interne', overwrites: modeleStaffUniquement(guild) };
     }
-
     if (categorie.includes('etat major')) {
-        return {
-            nom: 'État-Major',
-            overwrites: modeleEtatMajor(guild)
-        };
+        return { nom: 'État-Major', overwrites: modeleEtatMajor(guild) };
     }
-
     if (categorie.includes('unites speciales')) {
-        return {
-            nom: 'Unités Spéciales',
-            overwrites: modeleUniteSpeciale(salon, guild)
-        };
+        return { nom: 'Unités Spéciales', overwrites: modeleUniteSpeciale(salon, guild) };
     }
-
     if (categorie.includes('formation et entrainement')) {
-        return {
-            nom: 'Formation et Entraînement',
-            overwrites: modeleFormationEtEntrainement(salon, guild)
-        };
+        return { nom: 'Formation et Entraînement', overwrites: modeleFormationEtEntrainement(salon, guild) };
     }
-
     if (salon.type === ChannelType.GuildVoice || salon.type === ChannelType.GuildStageVoice) {
-        return {
-            nom: 'Vocal',
-            overwrites: modeleVocal(salon, guild)
-        };
+        return { nom: 'Vocal', overwrites: modeleVocal(salon, guild) };
     }
-
     if (salon.type === ChannelType.GuildCategory && categorie.includes('salons vocaux')) {
-        return {
-            nom: 'Catégorie vocale publique',
-            overwrites: modeleVocal(salon, guild)
-        };
+        return { nom: 'Catégorie vocale publique', overwrites: modeleVocal(salon, guild) };
     }
 
-    return {
-        nom: 'Sécurisation par défaut',
-        overwrites: modeleStaffUniquement(guild)
-    };
+    return { nom: 'Sécurisation par défaut', overwrites: modeleStaffUniquement(guild) };
 }
 
 module.exports = {
@@ -640,6 +564,7 @@ module.exports = {
             });
         }
 
+        // Forcer le chargement de tous les rôles et salons
         await guild.roles.fetch();
         await guild.channels.fetch();
 
@@ -650,6 +575,7 @@ module.exports = {
         let reussis = 0;
         let ignores = 0;
 
+        // Filtrer pour exclure les threads (fils de discussion)
         const salons = guild.channels.cache
             .filter((salon) => !estFil(salon))
             .sort((a, b) => {
@@ -659,6 +585,7 @@ module.exports = {
             });
 
         for (const salon of salons.values()) {
+            // Vérification stricte que le salon a des permissionOverwrites
             if (!salon.permissionOverwrites || typeof salon.permissionOverwrites.set !== 'function') {
                 ignores++;
                 rapport.push(`[IGNORÉ] ${salon.name || salon.id} — Ce type de salon ne supporte pas les permissions.`);
