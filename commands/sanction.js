@@ -1,125 +1,247 @@
 'use strict';
 
-const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
-const config = require('../config/guildConfig');
-const { peutSanctionner, gradeLePlusEleve } = require('../utils/permissions');
-const { logAction, sendToChannel } = require('../utils/logger');
+const {
+    SlashCommandBuilder,
+    PermissionFlagsBits,
+    EmbedBuilder
+} = require('discord.js');
+
+const fs = require('fs');
+const path = require('path');
+
+const FICHIER_SANCTIONS = path.join(__dirname, '..', 'data', 'sanctions.json');
+
+function chargerSanctions() {
+    try {
+        const dossier = path.dirname(FICHIER_SANCTIONS);
+        if (!fs.existsSync(dossier)) fs.mkdirSync(dossier, { recursive: true });
+        if (!fs.existsSync(FICHIER_SANCTIONS)) {
+            fs.writeFileSync(FICHIER_SANCTIONS, JSON.stringify({ sanctions: [] }, null, 2));
+            return { sanctions: [] };
+        }
+        return JSON.parse(fs.readFileSync(FICHIER_SANCTIONS, 'utf8'));
+    } catch {
+        return { sanctions: [] };
+    }
+}
+
+function sauvegarderSanctions(donnees) {
+    try {
+        const dossier = path.dirname(FICHIER_SANCTIONS);
+        if (!fs.existsSync(dossier)) fs.mkdirSync(dossier, { recursive: true });
+        fs.writeFileSync(FICHIER_SANCTIONS, JSON.stringify(donnees, null, 2));
+    } catch (erreur) {
+        console.error('[SANCTION] Erreur sauvegarde :', erreur.message);
+    }
+}
 
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('sanction')
-        .setDescription('Infliger une sanction disciplinaire (officiers et sous-officiers)')
+        .setDescription('Système de sanctions (Staff uniquement)')
+        .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+        .setDMPermission(false)
         .addSubcommand(sub =>
-            sub.setName('avertissement')
-               .setDescription('Donner un avertissement officiel')
-               .addUserOption(o => o.setName('membre').setDescription('Le membre à sanctionner').setRequired(true))
-               .addStringOption(o => o.setName('raison').setDescription('Raison de la sanction').setRequired(true))
+            sub.setName('warn')
+                .setDescription('Avertir un membre')
+                .addUserOption(opt => opt.setName('membre').setDescription('Membre cible').setRequired(true))
+                .addStringOption(opt => opt.setName('raison').setDescription('Raison').setRequired(true))
         )
         .addSubcommand(sub =>
             sub.setName('mute')
-               .setDescription('Rendre muet un membre temporairement')
-               .addUserOption(o => o.setName('membre').setDescription('Le membre à rendre muet').setRequired(true))
-               .addIntegerOption(o => o.setName('duree').setDescription('Durée en minutes').setRequired(true))
-               .addStringOption(o => o.setName('raison').setDescription('Raison du mute').setRequired(true))
+                .setDescription('Réduire au silence un membre')
+                .addUserOption(opt => opt.setName('membre').setDescription('Membre cible').setRequired(true))
+                .addIntegerOption(opt => opt.setName('duree').setDescription('Durée en minutes').setRequired(true))
+                .addStringOption(opt => opt.setName('raison').setDescription('Raison').setRequired(true))
         )
         .addSubcommand(sub =>
             sub.setName('kick')
-               .setDescription('Exclure un membre du serveur')
-               .addUserOption(o => o.setName('membre').setDescription('Le membre à exclure').setRequired(true))
-               .addStringOption(o => o.setName('raison').setDescription("Raison de l'exclusion").setRequired(true))
+                .setDescription('Expulser un membre')
+                .addUserOption(opt => opt.setName('membre').setDescription('Membre cible').setRequired(true))
+                .addStringOption(opt => opt.setName('raison').setDescription('Raison').setRequired(true))
         )
-        .setDefaultMemberPermissions(0),
+        .addSubcommand(sub =>
+            sub.setName('ban')
+                .setDescription('Bannir un membre')
+                .addUserOption(opt => opt.setName('membre').setDescription('Membre cible').setRequired(true))
+                .addStringOption(opt => opt.setName('raison').setDescription('Raison').setRequired(true))
+        )
+        .addSubcommand(sub =>
+            sub.setName('historique')
+                .setDescription('Voir l\'historique d\'un membre')
+                .addUserOption(opt => opt.setName('membre').setDescription('Membre cible').setRequired(true))
+        ),
 
     async execute(interaction) {
-        if (!peutSanctionner(interaction.member)) {
-            return interaction.reply({ 
-                content: "[ERREUR] Permissions insuffisantes. Seuls les sous-officiers et officiers peuvent sanctionner.", 
-                flags: MessageFlags.Ephemeral 
-            });
-        }
-
-        const sub = interaction.options.getSubcommand();
-        const membre = interaction.options.getMember('membre');
+        const sousCommande = interaction.options.getSubcommand();
+        const cible = interaction.options.getUser('membre');
         const raison = interaction.options.getString('raison');
-        const date = new Date();
+        const membre = interaction.guild.members.cache.get(cible.id);
 
-        if (membre.roles.cache.some(r => config.adminRoles.includes(r.id))) {
-            return interaction.reply({ 
-                content: "[ERREUR] Impossible de sanctionner un membre de l'administration.", 
-                flags: MessageFlags.Ephemeral 
+        if (sousCommande === 'warn') {
+            if (!membre) return interaction.reply({ content: '[ERREUR] Membre introuvable.', ephemeral: true });
+
+            const donnees = chargerSanctions();
+            donnees.sanctions.unshift({
+                id: Date.now(),
+                type: 'warn',
+                cible: cible.id,
+                cibleTag: cible.tag,
+                modérateur: interaction.user.id,
+                modérateurTag: interaction.user.tag,
+                raison,
+                date: new Date().toISOString()
             });
+            sauvegarderSanctions(donnees);
+
+            const embed = new EmbedBuilder()
+                .setColor(0xF39C12)
+                .setTitle('AVERTISSEMENT')
+                .addFields(
+                    { name: 'Membre', value: `${cible.tag}`, inline: true },
+                    { name: 'Modérateur', value: `${interaction.user.tag}`, inline: true },
+                    { name: 'Raison', value: raison, inline: false }
+                )
+                .setTimestamp();
+
+            await interaction.reply({ embeds: [embed] });
+
+            try {
+                await cible.send({
+                    content: `Vous avez reçu un avertissement sur **${interaction.guild.name}**.\nRaison : ${raison}`
+                });
+            } catch {}
         }
 
-        if (membre.roles.highest.position >= interaction.member.roles.highest.position && !interaction.member.roles.cache.some(r => config.adminRoles.includes(r.id))) {
-            return interaction.reply({ 
-                content: "[ERREUR] Vous ne pouvez pas sanctionner un membre ayant un grade égal ou supérieur au vôtre.", 
-                flags: MessageFlags.Ephemeral 
+        else if (sousCommande === 'mute') {
+            if (!membre) return interaction.reply({ content: '[ERREUR] Membre introuvable.', ephemeral: true });
+
+            const duree = interaction.options.getInteger('duree');
+
+            try {
+                await membre.timeout(duree * 60 * 1000, raison);
+
+                const donnees = chargerSanctions();
+                donnees.sanctions.unshift({
+                    id: Date.now(),
+                    type: 'mute',
+                    cible: cible.id,
+                    cibleTag: cible.tag,
+                    modérateur: interaction.user.id,
+                    modérateurTag: interaction.user.tag,
+                    raison,
+                    duree: `${duree} minutes`,
+                    date: new Date().toISOString()
+                });
+                sauvegarderSanctions(donnees);
+
+                const embed = new EmbedBuilder()
+                    .setColor(0xE67E22)
+                    .setTitle('MUTE')
+                    .addFields(
+                        { name: 'Membre', value: `${cible.tag}`, inline: true },
+                        { name: 'Durée', value: `${duree} minutes`, inline: true },
+                        { name: 'Raison', value: raison, inline: false }
+                    )
+                    .setTimestamp();
+
+                await interaction.reply({ embeds: [embed] });
+            } catch (erreur) {
+                await interaction.reply({ content: `[ERREUR] ${erreur.message}`, ephemeral: true });
+            }
+        }
+
+        else if (sousCommande === 'kick') {
+            if (!membre) return interaction.reply({ content: '[ERREUR] Membre introuvable.', ephemeral: true });
+
+            try {
+                await membre.kick(raison);
+
+                const donnees = chargerSanctions();
+                donnees.sanctions.unshift({
+                    id: Date.now(),
+                    type: 'kick',
+                    cible: cible.id,
+                    cibleTag: cible.tag,
+                    modérateur: interaction.user.id,
+                    modérateurTag: interaction.user.tag,
+                    raison,
+                    date: new Date().toISOString()
+                });
+                sauvegarderSanctions(donnees);
+
+                const embed = new EmbedBuilder()
+                    .setColor(0xE74C3C)
+                    .setTitle('EXCLUSION')
+                    .addFields(
+                        { name: 'Membre', value: `${cible.tag}`, inline: true },
+                        { name: 'Raison', value: raison, inline: false }
+                    )
+                    .setTimestamp();
+
+                await interaction.reply({ embeds: [embed] });
+            } catch (erreur) {
+                await interaction.reply({ content: `[ERREUR] ${erreur.message}`, ephemeral: true });
+            }
+        }
+
+        else if (sousCommande === 'ban') {
+            try {
+                await interaction.guild.members.ban(cible, { reason: raison, deleteMessageDays: 0 });
+
+                const donnees = chargerSanctions();
+                donnees.sanctions.unshift({
+                    id: Date.now(),
+                    type: 'ban',
+                    cible: cible.id,
+                    cibleTag: cible.tag,
+                    modérateur: interaction.user.id,
+                    modérateurTag: interaction.user.tag,
+                    raison,
+                    date: new Date().toISOString()
+                });
+                sauvegarderSanctions(donnees);
+
+                const embed = new EmbedBuilder()
+                    .setColor(0xC0392B)
+                    .setTitle('BANISSEMENT')
+                    .addFields(
+                        { name: 'Membre', value: `${cible.tag}`, inline: true },
+                        { name: 'Raison', value: raison, inline: false }
+                    )
+                    .setTimestamp();
+
+                await interaction.reply({ embeds: [embed] });
+            } catch (erreur) {
+                await interaction.reply({ content: `[ERREUR] ${erreur.message}`, ephemeral: true });
+            }
+        }
+
+        else if (sousCommande === 'historique') {
+            const donnees = chargerSanctions();
+            const historique = donnees.sanctions.filter(s => s.cible === cible.id).slice(0, 10);
+
+            if (historique.length === 0) {
+                return interaction.reply({
+                    content: `[INFORMATION] Aucun antécédent pour ${cible.tag}.`,
+                    ephemeral: true
+                });
+            }
+
+            const embed = new EmbedBuilder()
+                .setColor(0x8E44AD)
+                .setTitle(`HISTORIQUE — ${cible.tag}`)
+                .setTimestamp();
+
+            historique.forEach((s, i) => {
+                embed.addFields({
+                    name: `${i + 1}. ${s.type.toUpperCase()} — <t:${Math.floor(new Date(s.date).getTime() / 1000)}:R>`,
+                    value: `Raison : ${s.raison}\nPar : ${s.modérateurTag}`,
+                    inline: false
+                });
             });
+
+            await interaction.reply({ embeds: [embed], ephemeral: true });
         }
-
-        let action = '', actionColor = 0xffaa00, detailsAction = '';
-
-        switch (sub) {
-            case 'avertissement':
-                action = 'AVERTISSEMENT OFFICIEL'; 
-                actionColor = 0xF39C12; 
-                detailsAction = "Un avertissement officiel a été consigné au dossier du membre.";
-                break;
-            case 'mute':
-                const duree = interaction.options.getInteger('duree');
-                try {
-                    await membre.timeout(duree * 60 * 1000, raison);
-                    action = 'MUTE TEMPORAIRE'; 
-                    actionColor = 0xE67E22; 
-                    detailsAction = `Le membre a été rendu muet pour une durée de ${duree} minute(s).`;
-                } catch (error) {
-                    return interaction.reply({ 
-                        content: `[ERREUR] Impossible de mute ce membre : ${error.message}`, 
-                        flags: MessageFlags.Ephemeral 
-                    });
-                }
-                break;
-            case 'kick':
-                try {
-                    await membre.send({ 
-                        content: `[NOTIFICATION] Vous avez été exclu du serveur Division Vanguard.\n\nRaison : ${raison}\nAutorité : ${interaction.user.username}\nDate : ${date.toUTCString()}` 
-                    }).catch(() => {});
-                    await membre.kick(raison);
-                    action = 'EXCLUSION DU SERVEUR'; 
-                    actionColor = 0xC0392B; 
-                    detailsAction = "Le membre a été exclu définitivement du serveur.";
-                } catch (error) {
-                    return interaction.reply({ 
-                        content: `[ERREUR] Impossible d'exclure ce membre : ${error.message}`, 
-                        flags: MessageFlags.Ephemeral 
-                    });
-                }
-                break;
-        }
-
-        const embedPublic = new EmbedBuilder()
-            .setAuthor({ name: 'Registre Disciplinaire', iconURL: interaction.guild.iconURL({ size: 64 }) || undefined })
-            .setTitle(`[SANCTION] ${action}`)
-            .setColor(actionColor)
-            .setTimestamp(date)
-            .setThumbnail(membre.user.displayAvatarURL({ size: 256 }))
-            .addFields(
-                { name: '[SANCTIONNÉ] Sanctionné', value: `**${membre.user.username}**\nIdentifiant : \`${membre.id}\`\nGrade : \`${gradeLePlusEleve(membre)}\``, inline: true },
-                { name: '[AUTORITÉ] Autorité', value: `**${interaction.user.username}**\nIdentifiant : \`${interaction.user.id}\`\nGrade : \`${gradeLePlusEleve(interaction.member)}\``, inline: true },
-                { name: '[DATE] Date', value: `<t:${Math.floor(date.getTime() / 1000)}:F>`, inline: true },
-                { name: '[MOTIF] Motif officiel', value: raison, inline: false },
-                { name: '[DÉTAILS] Détails', value: detailsAction, inline: false }
-            )
-            .setFooter({ text: 'Division Vanguard — Registre disciplinaire officiel' });
-
-        await sendToChannel(interaction.client, config.channels.sanctionsDiscipl, { embed: embedPublic });
-
-        const embedConfirmation = new EmbedBuilder()
-            .setTitle(`[SUCCÈS] Sanction appliquée`)
-            .setColor(actionColor)
-            .setDescription(`La sanction **${action}** a été appliquée à **${membre.user.username}** et enregistrée dans les registres.`)
-            .setFooter({ text: 'Division Vanguard — Registre disciplinaire' });
-
-        await interaction.reply({ embeds: [embedConfirmation], flags: MessageFlags.Ephemeral });
     }
 };
