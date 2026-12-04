@@ -1,136 +1,141 @@
 'use strict';
 
-const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder } = require('discord.js');
-const bdd = require('../utils/database');
+const {
+    SlashCommandBuilder,
+    PermissionFlagsBits,
+    EmbedBuilder
+} = require('discord.js');
+
+const fs = require('fs');
+const path = require('path');
+
+const FICHIER_BDD = path.join(__dirname, '..', 'data', 'database.json');
+
+function chargerBDD() {
+    try {
+        const dossier = path.dirname(FICHIER_BDD);
+        if (!fs.existsSync(dossier)) fs.mkdirSync(dossier, { recursive: true });
+        if (!fs.existsSync(FICHIER_BDD)) {
+            const defaut = { automod: { actif: true, spam: { actif: true, maxMessages: 5, periode: 5000, action: 'mute', dureeMute: 60 }, liens: { actif: true, whitelist: ['discord.gg/division-vanguard'], action: 'delete' }, motsInterdits: { actif: true, mots: [], action: 'delete' } } };
+            fs.writeFileSync(FICHIER_BDD, JSON.stringify(defaut, null, 2));
+            return defaut;
+        }
+        return JSON.parse(fs.readFileSync(FICHIER_BDD, 'utf8'));
+    } catch {
+        return { automod: { actif: true } };
+    }
+}
+
+function sauvegarderBDD(donnees) {
+    try {
+        const dossier = path.dirname(FICHIER_BDD);
+        if (!fs.existsSync(dossier)) fs.mkdirSync(dossier, { recursive: true });
+        fs.writeFileSync(FICHIER_BDD, JSON.stringify(donnees, null, 2));
+    } catch (erreur) {
+        console.error('[AUTOMOD] Erreur :', erreur.message);
+    }
+}
 
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('automod')
-        .setDescription('Configurer le système AutoMod (Admin uniquement)')
+        .setDescription('Configurer l\'AutoMod (Admin uniquement)')
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
-        .addSubcommand(sub =>
-            sub.setName('statut')
-               .setDescription('Afficher le statut de l\'AutoMod')
-        )
-        .addSubcommand(sub =>
-            sub.setName('activer')
-               .setDescription('Activer l\'AutoMod')
-        )
-        .addSubcommand(sub =>
-            sub.setName('desactiver')
-               .setDescription('Désactiver l\'AutoMod')
-        )
+        .setDMPermission(false)
+        .addSubcommand(sub => sub.setName('statut').setDescription('Afficher le statut'))
+        .addSubcommand(sub => sub.setName('activer').setDescription('Activer l\'AutoMod'))
+        .addSubcommand(sub => sub.setName('desactiver').setDescription('Désactiver l\'AutoMod'))
         .addSubcommand(sub =>
             sub.setName('spam')
-               .setDescription('Configurer la détection de spam')
-               .addBooleanOption(opt => opt.setName('actif').setDescription('Activer/désactiver').setRequired(true))
-               .addIntegerOption(opt => opt.setName('max').setDescription('Nombre max de messages').setRequired(false))
-               .addStringOption(opt => opt.setName('action').setDescription('Action à prendre').addChoices(
-                   { name: 'Mute', value: 'mute' },
-                   { name: 'Kick', value: 'kick' },
-                   { name: 'Ban', value: 'ban' }
-               ).setRequired(false))
-        )
-        .addSubcommand(sub =>
-            sub.setName('liens')
-               .setDescription('Configurer la détection de liens')
-               .addBooleanOption(opt => opt.setName('actif').setDescription('Activer/désactiver').setRequired(true))
+                .setDescription('Configurer le spam')
+                .addBooleanOption(opt => opt.setName('actif').setDescription('Activer/désactiver').setRequired(true))
+                .addIntegerOption(opt => opt.setName('max').setDescription('Messages max').setRequired(false))
         )
         .addSubcommand(sub =>
             sub.setName('mots')
-               .setDescription('Gérer les mots interdits')
-               .addStringOption(opt => opt.setName('action').setDescription('Action').addChoices(
-                   { name: 'Ajouter', value: 'ajouter' },
-                   { name: 'Retirer', value: 'retirer' },
-                   { name: 'Lister', value: 'lister' }
-               ).setRequired(true))
-               .addStringOption(opt => opt.setName('mot').setDescription('Mot à ajouter/retirer').setRequired(false))
+                .setDescription('Gérer les mots interdits')
+                .addStringOption(opt =>
+                    opt.setName('action')
+                        .setDescription('Action')
+                        .setRequired(true)
+                        .addChoices(
+                            { name: 'Ajouter', value: 'ajouter' },
+                            { name: 'Retirer', value: 'retirer' },
+                            { name: 'Lister', value: 'lister' }
+                        )
+                )
+                .addStringOption(opt => opt.setName('mot').setDescription('Mot').setRequired(false))
         ),
 
     async execute(interaction) {
-        const sousCommande = interaction.options.getSubcommand();
+        const sous = interaction.options.getSubcommand();
+        const donnees = chargerBDD();
 
-        switch (sousCommande) {
-            case 'statut': {
-                const config = bdd.getAutomod();
-                const embed = new EmbedBuilder()
-                    .setTitle('Configuration AutoMod')
-                    .setColor(config.actif ? 0x2E7D32 : 0xE74C3C)
-                    .addFields(
-                        { name: 'Statut global', value: config.actif ? 'Actif' : 'Inactif', inline: true },
-                        { name: 'Spam', value: config.spam.actif ? 'Actif' : 'Inactif', inline: true },
-                        { name: 'Liens', value: config.liens.actif ? 'Actif' : 'Inactif', inline: true },
-                        { name: 'Mentions', value: config.mentions.actif ? 'Actif' : 'Inactif', inline: true },
-                        { name: 'Mots interdits', value: config.motsInterdits.actif ? `${config.motsInterdits.mots.length} mots` : 'Inactif', inline: true },
-                        { name: 'Caps', value: config.caps.actif ? 'Actif' : 'Inactif', inline: true }
-                    );
-                return interaction.reply({ embeds: [embed] });
-            }
+        if (sous === 'statut') {
+            const embed = new EmbedBuilder()
+                .setColor(donnees.automod.actif ? 0x2E7D32 : 0xE74C3C)
+                .setTitle('CONFIGURATION AUTOMOD')
+                .addFields(
+                    { name: 'Statut global', value: donnees.automod.actif ? 'Actif' : 'Inactif', inline: true },
+                    { name: 'Spam', value: donnees.automod.spam?.actif ? 'Actif' : 'Inactif', inline: true },
+                    { name: 'Liens', value: donnees.automod.liens?.actif ? 'Actif' : 'Inactif', inline: true },
+                    { name: 'Mots interdits', value: `${donnees.automod.motsInterdits?.mots?.length || 0} mots`, inline: true }
+                )
+                .setTimestamp();
+            return interaction.reply({ embeds: [embed] });
+        }
 
-            case 'activer': {
-                bdd.setAutomod({ actif: true });
-                return interaction.reply({ content: '[SUCCÈS] AutoMod activé.' });
-            }
+        if (sous === 'activer') {
+            donnees.automod.actif = true;
+            sauvegarderBDD(donnees);
+            return interaction.reply({ content: '[SUCCÈS] AutoMod activé.' });
+        }
 
-            case 'desactiver': {
-                bdd.setAutomod({ actif: false });
-                return interaction.reply({ content: '[SUCCÈS] AutoMod désactivé.' });
-            }
+        if (sous === 'desactiver') {
+            donnees.automod.actif = false;
+            sauvegarderBDD(donnees);
+            return interaction.reply({ content: '[SUCCÈS] AutoMod désactivé.' });
+        }
 
-            case 'spam': {
-                const actif = interaction.options.getBoolean('actif');
-                const max = interaction.options.getInteger('max');
-                const action = interaction.options.getString('action');
+        if (sous === 'spam') {
+            const actif = interaction.options.getBoolean('actif');
+            const max = interaction.options.getInteger('max');
+            if (!donnees.automod.spam) donnees.automod.spam = { actif: true, maxMessages: 5, periode: 5000, action: 'mute', dureeMute: 60 };
+            donnees.automod.spam.actif = actif;
+            if (max) donnees.automod.spam.maxMessages = max;
+            sauvegarderBDD(donnees);
+            return interaction.reply({ content: '[SUCCÈS] Configuration spam mise à jour.' });
+        }
 
-                const config = bdd.getAutomod();
-                config.spam.actif = actif;
-                if (max) config.spam.maxMessages = max;
-                if (action) config.spam.action = action;
-                bdd.setAutomod(config);
+        if (sous === 'mots') {
+            const action = interaction.options.getString('action');
+            const mot = interaction.options.getString('mot');
+            if (!donnees.automod.motsInterdits) donnees.automod.motsInterdits = { actif: true, mots: [], action: 'delete' };
 
-                return interaction.reply({ content: `[SUCCÈS] Configuration spam mise à jour.` });
-            }
-
-            case 'liens': {
-                const actif = interaction.options.getBoolean('actif');
-                const config = bdd.getAutomod();
-                config.liens.actif = actif;
-                bdd.setAutomod(config);
-                return interaction.reply({ content: `[SUCCÈS] Détection de liens ${actif ? 'activée' : 'désactivée'}.` });
-            }
-
-            case 'mots': {
-                const action = interaction.options.getString('action');
-                const mot = interaction.options.getString('mot');
-                const config = bdd.getAutomod();
-
-                if (action === 'ajouter' && mot) {
-                    if (!config.motsInterdits.mots.includes(mot)) {
-                        config.motsInterdits.mots.push(mot);
-                        bdd.setAutomod(config);
-                        return interaction.reply({ content: `[SUCCÈS] Mot "${mot}" ajouté.` });
-                    }
-                    return interaction.reply({ content: `[ERREUR] Ce mot est déjà dans la liste.` });
+            if (action === 'ajouter' && mot) {
+                if (!donnees.automod.motsInterdits.mots.includes(mot)) {
+                    donnees.automod.motsInterdits.mots.push(mot);
+                    sauvegarderBDD(donnees);
+                    return interaction.reply({ content: `[SUCCÈS] Mot "${mot}" ajouté.` });
                 }
+                return interaction.reply({ content: '[ERREUR] Mot déjà présent.' });
+            }
 
-                if (action === 'retirer' && mot) {
-                    const index = config.motsInterdits.mots.indexOf(mot);
-                    if (index > -1) {
-                        config.motsInterdits.mots.splice(index, 1);
-                        bdd.setAutomod(config);
-                        return interaction.reply({ content: `[SUCCÈS] Mot "${mot}" retiré.` });
-                    }
-                    return interaction.reply({ content: `[ERREUR] Ce mot n'est pas dans la liste.` });
+            if (action === 'retirer' && mot) {
+                const idx = donnees.automod.motsInterdits.mots.indexOf(mot);
+                if (idx > -1) {
+                    donnees.automod.motsInterdits.mots.splice(idx, 1);
+                    sauvegarderBDD(donnees);
+                    return interaction.reply({ content: `[SUCCÈS] Mot "${mot}" retiré.` });
                 }
+                return interaction.reply({ content: '[ERREUR] Mot non trouvé.' });
+            }
 
-                if (action === 'lister') {
-                    const liste = config.motsInterdits.mots.length > 0
-                        ? config.motsInterdits.mots.join(', ')
-                        : 'Aucun mot interdit';
-                    return interaction.reply({ content: `[LISTE] Mots interdits : ${liste}` });
-                }
-
-                return interaction.reply({ content: '[ERREUR] Action invalide.' });
+            if (action === 'lister') {
+                const liste = donnees.automod.motsInterdits.mots.length > 0
+                    ? donnees.automod.motsInterdits.mots.join(', ')
+                    : 'Aucun mot interdit';
+                return interaction.reply({ content: `[LISTE] ${liste}` });
             }
         }
     }
