@@ -71,6 +71,49 @@ const HAUT_COMMANDMENT = [
     ...ROLES.OFFICIER.slice(0, 7)
 ];
 
+// ============================================================================
+// FONCTION DE REPOSITIONNEMENT DES RÔLES
+// ============================================================================
+
+async function repositionnerRoles(guild) {
+    try {
+        console.log('[FIXPERMS] Vérification de la hiérarchie des rôles...');
+        
+        // Ordre du plus bas (juste au-dessus de @everyone) au plus haut
+        const ordreRoles = [
+            '1502329914224017710', // Fondation (Position 1)
+            '1502321921113460827', // Admin Interne (Position 2)
+            '1502321894462980257', // Manager de Communauté (Position 3)
+            '1502321920652345484'  // Directeur (Position 4)
+        ];
+
+        const roles = guild.roles.cache;
+        let positionActuelle = 1; // @everyone est toujours à la position 0
+
+        for (const roleId of ordreRoles) {
+            const role = roles.get(roleId);
+            if (role) {
+                if (role.position !== positionActuelle) {
+                    try {
+                        await role.setPosition(positionActuelle);
+                        console.log(`[FIXPERMS] Rôle "${role.name}" repositionné à la position ${positionActuelle}`);
+                    } catch (erreur) {
+                        console.error(`[FIXPERMS] Erreur repositionnement "${role.name}" :`, erreur.message);
+                    }
+                }
+                positionActuelle++;
+            }
+        }
+        console.log('[FIXPERMS] Hiérarchie des rôles vérifiée et corrigée.');
+    } catch (erreur) {
+        console.error('[FIXPERMS] Erreur critique lors du repositionnement des rôles :', erreur.message);
+    }
+}
+
+// ============================================================================
+// UTILITAIRES
+// ============================================================================
+
 function normaliser(texte) {
     return String(texte || '')
         .normalize('NFKD')
@@ -199,6 +242,10 @@ function militairesLecture(builder) {
         PermissionFlagsBits.Speak
     ]);
 }
+
+// ============================================================================
+// MODÈLES DE PERMISSIONS
+// ============================================================================
 
 function modeleStaffUniquement(guild) {
     const builder = creerConstructeurOverwrites(guild);
@@ -537,10 +584,14 @@ function detecterModele(salon, guild) {
     return { nom: 'Sécurisation par défaut', overwrites: modeleStaffUniquement(guild) };
 }
 
+// ============================================================================
+// COMMANDE PRINCIPALE
+// ============================================================================
+
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('fixperms')
-        .setDescription('Réinitialise les permissions des salons (Admin uniquement)')
+        .setDescription('Réinitialise les permissions et la hiérarchie des rôles (Admin uniquement)')
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
         .setDMPermission(false),
 
@@ -552,7 +603,7 @@ module.exports = {
         }
 
         await interaction.reply({
-            content: '[EN COURS] Chargement des salons et des rôles, puis application des permissions officielles.'
+            content: '[EN COURS] Vérification de la hiérarchie des rôles et application des permissions...'
         });
 
         const guild = interaction.guild;
@@ -564,7 +615,10 @@ module.exports = {
             });
         }
 
-        // Forcer le chargement de tous les rôles et salons
+        // ÉTAPE 1 : Repositionner les rôles du staff juste au-dessus de @everyone
+        await repositionnerRoles(guild);
+
+        // ÉTAPE 2 : Forcer le chargement de tous les rôles et salons
         await guild.roles.fetch();
         await guild.channels.fetch();
 
@@ -680,7 +734,7 @@ module.exports = {
         message += `Erreurs rencontrées : ${erreurs.length}\n\n`;
 
         if (erreurs.length === 0) {
-            message += '[SUCCÈS] Les permissions ont été appliquées selon le protocole défini.';
+            message += '[SUCCÈS] Les permissions et la hiérarchie des rôles ont été appliquées selon le protocole défini.';
         } else {
             message += '[ATTENTION] Certaines erreurs sont survenues. Le détail complet est disponible dans le fichier joint.';
         }
