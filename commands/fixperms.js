@@ -79,19 +79,23 @@ async function repositionnerRoles(guild) {
     try {
         console.log('[FIXPERMS] Vérification de la hiérarchie des rôles...');
         
-        // Ordre du plus bas (juste au-dessus de @everyone) au plus haut
+        // Ordre du plus bas (juste au-dessus de @everyone) au plus haut.
+        // Tu peux remplacer '.' par l'ID du rôle si le nom exact pose problème.
         const ordreRoles = [
-            '1502329914224017710', // Fondation (Position 1)
-            '1502321921113460827', // Admin Interne (Position 2)
-            '1502321894462980257', // Manager de Communauté (Position 3)
-            '1502321920652345484'  // Directeur (Position 4)
+            '.', // Le rôle littéralement nommé "." (Position 1)
+            '1502321921113460827', // Administrateur (Position 2)
+            '1502329914224017710', // Fondation (Position 3)
+            '1502321920652345484', // Directeur (Position 4)
+            '1502321894462980257'  // Manager de Communauté (Position 5)
         ];
 
         const roles = guild.roles.cache;
         let positionActuelle = 1; // @everyone est toujours à la position 0
 
-        for (const roleId of ordreRoles) {
-            const role = roles.get(roleId);
+        for (const roleIdentifier of ordreRoles) {
+            // Cherche le rôle par ID ou par nom exact
+            const role = roles.find(r => r.id === roleIdentifier || r.name === roleIdentifier);
+            
             if (role) {
                 if (role.position !== positionActuelle) {
                     try {
@@ -102,6 +106,8 @@ async function repositionnerRoles(guild) {
                     }
                 }
                 positionActuelle++;
+            } else {
+                console.log(`[FIXPERMS] Rôle "${roleIdentifier}" introuvable, passage au suivant.`);
             }
         }
         console.log('[FIXPERMS] Hiérarchie des rôles vérifiée et corrigée.');
@@ -615,7 +621,7 @@ module.exports = {
             });
         }
 
-        // ÉTAPE 1 : Repositionner les rôles du staff juste au-dessus de @everyone
+        // ÉTAPE 1 : Repositionner les rôles (le rôle "." sera mis en position 1, juste au-dessus de @everyone)
         await repositionnerRoles(guild);
 
         // ÉTAPE 2 : Forcer le chargement de tous les rôles et salons
