@@ -79,23 +79,30 @@ async function repositionnerRoles(guild) {
     try {
         console.log('[FIXPERMS] Vérification de la hiérarchie des rôles...');
         
-        // Ordre du plus bas (juste au-dessus de @everyone) au plus haut.
-        // Tu peux remplacer '.' par l'ID du rôle si le nom exact pose problème.
+        // Trouver le rôle le plus haut du serveur (hors @everyone)
+        const tousLesRoles = guild.roles.cache
+            .filter(r => r.id !== guild.id)
+            .sort((a, b) => b.position - a.position);
+        
+        const roleLePlusHaut = tousLesRoles.first();
+        const positionRoleLePlusHaut = roleLePlusHaut ? roleLePlusHaut.position : 100;
+        
+        console.log(`[FIXPERMS] Rôle le plus haut : "${roleLePlusHaut?.name}" à la position ${positionRoleLePlusHaut}`);
+        
+        // Ordre des rôles à repositionner (du plus haut au plus bas)
+        // Le rôle "." sera placé juste en dessous du rôle le plus haut du serveur
         const ordreRoles = [
-            '.', // Le rôle littéralement nommé "." (Position 1)
-            '1502321921113460827', // Administrateur (Position 2)
-            '1502329914224017710', // Fondation (Position 3)
-            '1502321920652345484', // Directeur (Position 4)
-            '1502321894462980257'  // Manager de Communauté (Position 5)
+            '1502321922590113892', // Le rôle "." (tout en haut, juste en dessous du bot)
+            '1566931575201861753', // new role (juste en dessous du rôle ".")
+            '1502329914224017710', // Fondation
+            '1502321921113460827'  // Admin Interne
         ];
 
         const roles = guild.roles.cache;
-        let positionActuelle = 1; // @everyone est toujours à la position 0
+        let positionActuelle = positionRoleLePlusHaut - 1;
 
-        for (const roleIdentifier of ordreRoles) {
-            // Cherche le rôle par ID ou par nom exact
-            const role = roles.find(r => r.id === roleIdentifier || r.name === roleIdentifier);
-            
+        for (const roleId of ordreRoles) {
+            const role = roles.get(roleId);
             if (role) {
                 if (role.position !== positionActuelle) {
                     try {
@@ -105,9 +112,9 @@ async function repositionnerRoles(guild) {
                         console.error(`[FIXPERMS] Erreur repositionnement "${role.name}" :`, erreur.message);
                     }
                 }
-                positionActuelle++;
+                positionActuelle--;
             } else {
-                console.log(`[FIXPERMS] Rôle "${roleIdentifier}" introuvable, passage au suivant.`);
+                console.log(`[FIXPERMS] Rôle "${roleId}" introuvable, passage au suivant.`);
             }
         }
         console.log('[FIXPERMS] Hiérarchie des rôles vérifiée et corrigée.');
@@ -621,7 +628,7 @@ module.exports = {
             });
         }
 
-        // ÉTAPE 1 : Repositionner les rôles (le rôle "." sera mis en position 1, juste au-dessus de @everyone)
+        // ÉTAPE 1 : Repositionner les rôles (le rôle "." sera placé tout en haut, juste en dessous du bot)
         await repositionnerRoles(guild);
 
         // ÉTAPE 2 : Forcer le chargement de tous les rôles et salons
@@ -635,7 +642,6 @@ module.exports = {
         let reussis = 0;
         let ignores = 0;
 
-        // Filtrer pour exclure les threads (fils de discussion)
         const salons = guild.channels.cache
             .filter((salon) => !estFil(salon))
             .sort((a, b) => {
@@ -645,7 +651,6 @@ module.exports = {
             });
 
         for (const salon of salons.values()) {
-            // Vérification stricte que le salon a des permissionOverwrites
             if (!salon.permissionOverwrites || typeof salon.permissionOverwrites.set !== 'function') {
                 ignores++;
                 rapport.push(`[IGNORÉ] ${salon.name || salon.id} — Ce type de salon ne supporte pas les permissions.`);
