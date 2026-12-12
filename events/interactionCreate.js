@@ -28,16 +28,11 @@ module.exports = {
                     if (maintenant < expiration) {
                         const tempsRestant = ((expiration - maintenant) / 1000).toFixed(1);
                         try {
+                            const message = `[ATTENTE] Veuillez patienter ${tempsRestant} seconde(s) avant de réutiliser cette commande.`;
                             if (interaction.replied || interaction.deferred) {
-                                await interaction.followUp({
-                                    content: `[ATTENTE] Veuillez patienter ${tempsRestant} seconde(s) avant de réutiliser cette commande.`,
-                                    ephemeral: true
-                                });
+                                await interaction.followUp({ content: message, ephemeral: true });
                             } else {
-                                await interaction.reply({
-                                    content: `[ATTENTE] Veuillez patienter ${tempsRestant} seconde(s) avant de réutiliser cette commande.`,
-                                    ephemeral: true
-                                });
+                                await interaction.reply({ content: message, ephemeral: true });
                             }
                         } catch (erreur) {
                             if (erreur.code !== 10062) {
@@ -59,28 +54,19 @@ module.exports = {
                 console.error(`[INTERACTION] Erreur commande ${interaction.commandName} :`, erreur.message);
 
                 try {
-                    const messageErreur = '[ERREUR] Une erreur est survenue lors de l\'exécution de cette commande.';
-
                     if (erreur.code === 10062) {
                         console.log('[INTERACTION] Interaction expirée, aucune réponse possible.');
                         return;
                     }
 
+                    const messageErreur = '[ERREUR] Une erreur est survenue lors de l\'exécution de cette commande.';
                     if (interaction.replied || interaction.deferred) {
-                        await interaction.followUp({
-                            content: messageErreur,
-                            ephemeral: true
-                        });
+                        await interaction.followUp({ content: messageErreur, ephemeral: true });
                     } else {
-                        await interaction.reply({
-                            content: messageErreur,
-                            ephemeral: true
-                        });
+                        await interaction.reply({ content: messageErreur, ephemeral: true });
                     }
                 } catch (replyError) {
-                    if (replyError.code === 10062) {
-                        console.log('[INTERACTION] Impossible de répondre : interaction expirée.');
-                    } else {
+                    if (replyError.code !== 10062) {
                         console.error('[INTERACTION] Erreur lors de la réponse d\'erreur :', replyError.message);
                     }
                 }
@@ -95,7 +81,21 @@ module.exports = {
             const customId = interaction.customId;
 
             try {
-                // Boutons de tickets
+                // Boutons CIRFA (tickets de formation)
+                if (customId === 'cirfa_ouvrir_ticket' || customId === 'cirfa_fermer_ticket') {
+                    const cirfaCommand = client.commands.get('cirfa');
+                    if (cirfaCommand && typeof cirfaCommand.handleButton === 'function') {
+                        await cirfaCommand.handleButton(interaction, client);
+                    } else {
+                        await interaction.reply({
+                            content: '[ERREUR] Le système de tickets CIRFA n\'est pas disponible.',
+                            ephemeral: true
+                        });
+                    }
+                    return;
+                }
+
+                // Boutons de tickets généraux
                 if (customId.startsWith('ticket_')) {
                     const ticketCommand = client.commands.get('ticket');
                     if (ticketCommand && typeof ticketCommand.handleButton === 'function') {
@@ -118,27 +118,24 @@ module.exports = {
                         let embedChapitre;
                         switch (chapitre) {
                             case '1':
-                                embedChapitre = messageCommand.creerEmbedChapitre1?.();
+                                embedChapitre = typeof messageCommand.creerEmbedChapitre1 === 'function' ? messageCommand.creerEmbedChapitre1() : null;
                                 break;
                             case '2':
-                                embedChapitre = messageCommand.creerEmbedChapitre2?.();
+                                embedChapitre = typeof messageCommand.creerEmbedChapitre2 === 'function' ? messageCommand.creerEmbedChapitre2() : null;
                                 break;
                             case '3':
-                                embedChapitre = messageCommand.creerEmbedChapitre3?.();
+                                embedChapitre = typeof messageCommand.creerEmbedChapitre3 === 'function' ? messageCommand.creerEmbedChapitre3() : null;
                                 break;
                             case '4':
-                                embedChapitre = messageCommand.creerEmbedChapitre4?.();
+                                embedChapitre = typeof messageCommand.creerEmbedChapitre4 === 'function' ? messageCommand.creerEmbedChapitre4() : null;
                                 break;
                             case '5':
-                                embedChapitre = messageCommand.creerEmbedChapitre5?.();
+                                embedChapitre = typeof messageCommand.creerEmbedChapitre5 === 'function' ? messageCommand.creerEmbedChapitre5() : null;
                                 break;
                         }
 
                         if (embedChapitre) {
-                            await interaction.reply({
-                                embeds: [embedChapitre],
-                                ephemeral: true
-                            });
+                            await interaction.reply({ embeds: [embedChapitre], ephemeral: true });
                         } else {
                             await interaction.reply({
                                 content: '[ERREUR] Chapitre non trouvé.',
@@ -156,9 +153,7 @@ module.exports = {
                 console.error(`[INTERACTION] Erreur bouton ${customId} :`, erreur.message);
 
                 try {
-                    if (erreur.code === 10062) {
-                        return;
-                    }
+                    if (erreur.code === 10062) return;
 
                     if (interaction.replied || interaction.deferred) {
                         await interaction.followUp({
