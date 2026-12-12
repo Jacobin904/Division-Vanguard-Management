@@ -7,8 +7,13 @@ const {
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
-    ChannelType
+    ChannelType,
+    AttachmentBuilder
 } = require('discord.js');
+
+// ============================================================================
+// CONFIGURATION
+// ============================================================================
 
 const ROLES_CIRFA = [
     '1503124531391365203',
@@ -24,6 +29,10 @@ function aRoleCIRFA(membre) {
     if (!membre) return false;
     return membre.roles.cache.some(role => ROLES_CIRFA.includes(role.id));
 }
+
+// ============================================================================
+// PARTIE 1 : PROCÉDURE DE RECRUTEMENT
+// ============================================================================
 
 function creerEmbedsPartie1() {
     const embeds = [];
@@ -46,7 +55,7 @@ function creerEmbedsPartie1() {
         .setDescription('Lorsqu\'un candidat ouvre un ticket dans le salon de prise de rendez-vous, le recruteur doit initier la procédure.')
         .addFields(
             { name: 'Actions du recruteur', value: '1. Se présenter en indiquant son nom et son grade\n2. Expliquer qu\'il sera chargé de réaliser l\'entretien oral\n3. Demander les disponibilités du candidat\n4. Convenir d\'une date et d\'une heure pour l\'entretien', inline: false },
-            { name: 'Message type à copier', value: '```Bonjour, je me présente, [Nom], [Grade] au sein de la Division Vanguard. Je serai chargé de réaliser votre entretien oral dans le cadre de votre recrutement.\n\nQuelles sont vos disponibilités afin que nous puissions convenir d\'une date et d\'une heure pour procéder à votre entretien ?```', inline: false },
+            { name: 'Message type à copier', value: '```\nBonjour, je me présente, [Nom], [Grade] au sein de la Division Vanguard. Je serai chargé de réaliser votre entretien oral dans le cadre de votre recrutement.\n\nQuelles sont vos disponibilités afin que nous puissions convenir d\'une date et d\'une heure pour procéder à votre entretien ?\n```', inline: false },
             { name: 'Lieu de l\'entretien', value: 'L\'entretien oral se déroule dans l\'un des salons vocaux de formation : Vocal-Formation-I ou Vocal-Formation-II.', inline: false }
         )
         .setFooter({ text: 'Division Vanguard — CIRFA — Partie 2/9' })
@@ -147,6 +156,10 @@ function creerEmbedsPartie1() {
     return embeds;
 }
 
+// ============================================================================
+// PARTIE 2 : DÉROULEMENT EN JEU
+// ============================================================================
+
 function creerEmbedsPartie2() {
     const embeds = [];
 
@@ -243,25 +256,20 @@ function creerEmbedsPartie2() {
     return embeds;
 }
 
+// ============================================================================
+// OPTION TICKET : MESSAGE SANS EMBED + BOUTON
+// ============================================================================
+
 async function envoyerMessageTicket(interaction) {
     const salon = interaction.guild.channels.cache.get(SALON_RENDEZ_VOUS);
-    
+
     if (!salon) {
         return interaction.editReply({
             content: '[ERREUR] Salon de prise de rendez-vous introuvable.'
         });
     }
 
-    const embed = new EmbedBuilder()
-        .setColor(0x2B3A55)
-        .setTitle('PRISE DE RENDEZ-VOUS — FORMATION')
-        .setDescription('Vous souhaitez rejoindre la Division Vanguard et suivre la formation initiale ?\n\nCliquez sur le bouton ci-dessous pour ouvrir un ticket de rendez-vous. Un recruteur du CIRFA prendra contact avec vous pour convenir d\'un entretien.')
-        .addFields(
-            { name: 'Avant votre rendez-vous', value: '• Assurez-vous d\'être disponible pour un entretien vocal\n• Préparez vos questions sur la Division\n• Ayez votre microphone fonctionnel\n• Consultez le règlement de la Division', inline: false }
-        )
-        .setFooter({ text: 'Division Vanguard — CIRFA' })
-        .setTimestamp();
-
+    // Message simple sans embed, juste le bouton
     const bouton = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId('cirfa_ouvrir_ticket')
@@ -270,7 +278,11 @@ async function envoyerMessageTicket(interaction) {
     );
 
     try {
-        await salon.send({ embeds: [embed], components: [bouton] });
+        await salon.send({
+            content: 'Vous souhaitez rejoindre la Division Vanguard et suivre la formation initiale ?\n\nCliquez sur le bouton ci-dessous pour ouvrir un ticket de rendez-vous. Un recruteur du CIRFA prendra contact avec vous pour convenir d\'un entretien.',
+            components: [bouton]
+        });
+
         await interaction.editReply({
             content: '[SUCCÈS] Le message de prise de rendez-vous a été envoyé dans le salon de prise de rendez-vous.'
         });
@@ -281,6 +293,10 @@ async function envoyerMessageTicket(interaction) {
         });
     }
 }
+
+// ============================================================================
+// OUVERTURE DU TICKET (AVEC EMBED D'INFORMATION)
+// ============================================================================
 
 async function ouvrirTicket(interaction) {
     const guild = interaction.guild;
@@ -330,12 +346,15 @@ async function ouvrirTicket(interaction) {
             ]
         });
 
+        // EMBED avec les informations et ce à quoi s'attendre
         const embed = new EmbedBuilder()
             .setColor(0x2B3A55)
-            .setTitle('TICKET DE FORMATION')
-            .setDescription(`Bienvenue ${membre} !\n\nVotre ticket de formation a été créé avec succès. Un recruteur du CIRFA prendra contact avec vous sous peu.\n\n**Informations importantes :**\n• Assurez-vous d'être disponible pour un entretien vocal\n• Votre microphone doit être fonctionnel\n• Consultez le règlement de la Division avant l'entretien\n• Préparez vos questions sur la Division et le processus de recrutement`)
+            .setTitle('TICKET DE FORMATION — CIRFA')
+            .setDescription(`Bienvenue ${membre} !\n\nVotre ticket de formation a été créé avec succès. Un recruteur du CIRFA prendra contact avec vous sous peu.`)
             .addFields(
-                { name: 'Prochaines étapes', value: '1. Un recruteur vous contactera dans ce salon\n2. Vous conviendrez d\'une date et heure pour l\'entretien\n3. L\'entretien se déroulera dans un salon vocal de formation\n4. Après validation, vous serez intégré à la Division', inline: false }
+                { name: 'À quoi vous attendre', value: '1. Un recruteur du CIRFA vous contactera dans ce salon\n2. Vous conviendrez ensemble d\'une date et d\'une heure pour l\'entretien\n3. L\'entretien se déroulera en vocal dans un salon de formation dédié\n4. Vous devrez choisir entre deux statuts : Engagé Volontaire ou Soldat\n5. Après validation par l\'État-Major, vous serez intégré à la Division', inline: false },
+                { name: 'Ce que vous devez préparer', value: '• Un microphone fonctionnel (obligatoire)\n• Vos disponibilités (jours et heures)\n• Vos questions sur la Division et le processus de recrutement\n• Avoir consulté le règlement de la Division avant l\'entretien', inline: false },
+                { name: 'Durée estimée', value: 'L\'entretien dure généralement entre 15 et 30 minutes. Assurez-vous d\'être dans un endroit calme et disponible pour la durée de l\'entretien.', inline: false }
             )
             .setFooter({ text: 'Division Vanguard — CIRFA' })
             .setTimestamp();
@@ -365,6 +384,10 @@ async function ouvrirTicket(interaction) {
     }
 }
 
+// ============================================================================
+// FERMETURE DU TICKET + TRANSCRIPT
+// ============================================================================
+
 async function fermerTicket(interaction) {
     const guild = interaction.guild;
     const salon = interaction.channel;
@@ -372,9 +395,9 @@ async function fermerTicket(interaction) {
     await interaction.deferReply({ ephemeral: true });
 
     const embedFermeture = new EmbedBuilder()
-        .setColor(0xE74C3C)
+        .setColor(0xA3261B)
         .setTitle('TICKET FERMÉ')
-        .setDescription(`Ce ticket a été fermé par ${interaction.user}.\nLe salon sera supprimé dans 10 secondes.`)
+        .setDescription(`Ce ticket a été fermé par ${interaction.user}.\nLe salon sera supprimé dans 10 secondes et le transcript sera envoyé dans le salon dédié.`)
         .setFooter({ text: 'Division Vanguard — CIRFA' })
         .setTimestamp();
 
@@ -383,22 +406,34 @@ async function fermerTicket(interaction) {
 
         // Générer le transcript
         const messages = await salon.messages.fetch({ limit: 100 });
-        const transcript = messages.reverse().map(m => `[${m.createdAt.toISOString()}] ${m.author.tag}: ${m.content}`).join('\n');
+        const messagesTriees = Array.from(messages.values()).reverse();
+        const transcript = messagesTriees.map(m => {
+            const date = m.createdAt.toISOString().replace('T', ' ').replace('Z', '');
+            const auteur = m.author.tag;
+            const contenu = m.content || '[Contenu non textuel]';
+            return `[${date}] ${auteur} : ${contenu}`;
+        }).join('\n');
 
+        // Envoi du transcript dans le salon dédié
         const salonTranscripts = guild.channels.cache.get(SALON_TRANSCRIPTS);
         if (salonTranscripts) {
+            // Extraction de l'ID du candidat depuis le topic du salon
+            const matchId = salon.topic?.match(/\((\d+)\)/);
+            const idCandidat = matchId ? matchId[1] : 'Inconnu';
+
             const embedTranscript = new EmbedBuilder()
                 .setColor(0x2B3A55)
                 .setTitle(`TRANSCRIPT — ${salon.name}`)
-                .setDescription(`Ticket fermé par ${interaction.user}\nDate de fermeture : <t:${Math.floor(Date.now() / 1000)}:F>`)
+                .setDescription(`Ticket fermé par ${interaction.user}`)
                 .addFields(
-                    { name: 'Candidat', value: `<@${salon.topic?.match(/\((\d+)\)/)?.[1] || 'Inconnu'}>`, inline: true },
-                    { name: 'Salon', value: salon.name, inline: true }
+                    { name: 'Candidat', value: `<@${idCandidat}>`, inline: true },
+                    { name: 'Salon', value: salon.name, inline: true },
+                    { name: 'Date de fermeture', value: `<t:${Math.floor(Date.now() / 1000)}:F>`, inline: true },
+                    { name: 'Nombre de messages', value: `${messagesTriees.length}`, inline: true }
                 )
                 .setFooter({ text: 'Division Vanguard — CIRFA' })
                 .setTimestamp();
 
-            const { AttachmentBuilder } = require('discord.js');
             const fichier = new AttachmentBuilder(
                 Buffer.from(transcript, 'utf8'),
                 { name: `transcript-${salon.name}-${Date.now()}.txt` }
@@ -408,7 +443,7 @@ async function fermerTicket(interaction) {
         }
 
         await interaction.editReply({
-            content: '[SUCCÈS] Ticket fermé. Le salon sera supprimé dans 10 secondes.'
+            content: '[SUCCÈS] Ticket fermé. Le salon sera supprimé dans 10 secondes et le transcript envoyé.'
         });
 
         setTimeout(async () => {
@@ -426,6 +461,10 @@ async function fermerTicket(interaction) {
         });
     }
 }
+
+// ============================================================================
+// COMMANDE PRINCIPALE
+// ============================================================================
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -494,7 +533,7 @@ module.exports = {
         }
     },
 
-    async handleButton(interaction) {
+    async handleButton(interaction, client) {
         if (interaction.customId === 'cirfa_ouvrir_ticket') {
             await ouvrirTicket(interaction);
         }
