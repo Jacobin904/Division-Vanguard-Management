@@ -79,7 +79,7 @@ module.exports = {
             const customId = interaction.customId;
 
             try {
-                // Boutons CIRFA (tickets de formation) — PRIORITÉ HAUTE
+                // Boutons CIRFA (tickets de formation)
                 if (customId === 'cirfa_ouvrir_ticket' || customId === 'cirfa_fermer_ticket') {
                     const cirfaCommand = client.commands.get('cirfa');
                     if (cirfaCommand && typeof cirfaCommand.handleButton === 'function') {
@@ -174,6 +174,99 @@ module.exports = {
         }
 
         // ====================================================================
+        // GESTION DES MENUS DE SÉLECTION D'UTILISATEUR (NOUVEAU)
+        // ====================================================================
+        if (interaction.isUserSelectMenu()) {
+            const customId = interaction.customId;
+
+            try {
+                // Menu de consultation CIRFA
+                if (customId === 'cirfa_consulter_membre') {
+                    const cirfaCommand = client.commands.get('cirfa');
+                    if (cirfaCommand && typeof cirfaCommand.handleUserSelectMenu === 'function') {
+                        await cirfaCommand.handleUserSelectMenu(interaction, client);
+                    } else {
+                        console.error('[INTERACTION] Commande CIRFA introuvable ou handleUserSelectMenu manquant');
+                        await interaction.reply({
+                            content: '[ERREUR] Le système de consultation CIRFA n\'est pas disponible.',
+                            ephemeral: true
+                        });
+                    }
+                    return;
+                }
+
+                console.warn(`[INTERACTION] Menu utilisateur inconnu : ${customId}`);
+
+            } catch (erreur) {
+                console.error(`[INTERACTION] Erreur menu utilisateur ${customId} :`, erreur.message);
+
+                try {
+                    if (erreur.code === 10062) return;
+
+                    if (interaction.replied || interaction.deferred) {
+                        await interaction.followUp({
+                            content: '[ERREUR] Une erreur est survenue.',
+                            ephemeral: true
+                        });
+                    } else {
+                        await interaction.reply({
+                            content: '[ERREUR] Une erreur est survenue.',
+                            ephemeral: true
+                        });
+                    }
+                } catch (replyError) {
+                    if (replyError.code !== 10062) {
+                        console.error('[INTERACTION] Erreur réponse menu utilisateur :', replyError.message);
+                    }
+                }
+            }
+            return;
+        }
+
+        // ====================================================================
+        // GESTION DES MENUS DE SÉLECTION (STRING)
+        // ====================================================================
+        if (interaction.isStringSelectMenu()) {
+            try {
+                const customId = interaction.customId;
+
+                if (customId.startsWith('ticket_')) {
+                    const ticketCommand = client.commands.get('ticket');
+                    if (ticketCommand && typeof ticketCommand.handleSelectMenu === 'function') {
+                        await ticketCommand.handleSelectMenu(interaction, client);
+                    }
+                    return;
+                }
+
+                console.warn(`[INTERACTION] Menu inconnu : ${customId}`);
+
+            } catch (erreur) {
+                console.error(`[INTERACTION] Erreur menu :`, erreur.message);
+
+                try {
+                    if (erreur.code === 10062) return;
+
+                    if (interaction.replied || interaction.deferred) {
+                        await interaction.followUp({
+                            content: '[ERREUR] Une erreur est survenue.',
+                            ephemeral: true
+                        });
+                    } else {
+                        await interaction.reply({
+                            content: '[ERREUR] Une erreur est survenue.',
+                            ephemeral: true
+                        });
+                    }
+                } catch (replyError) {
+                    if (replyError.code !== 10062) {
+                        console.error('[INTERACTION] Erreur réponse menu :', replyError.message);
+                    }
+                }
+            }
+            return;
+        }
+
+        // ====================================================================
         // GESTION DES MODALS
         // ====================================================================
         if (interaction.isModalSubmit()) {
@@ -210,49 +303,6 @@ module.exports = {
                 } catch (replyError) {
                     if (replyError.code !== 10062) {
                         console.error('[INTERACTION] Erreur réponse modal :', replyError.message);
-                    }
-                }
-            }
-            return;
-        }
-
-        // ====================================================================
-        // GESTION DES MENUS DE SÉLECTION
-        // ====================================================================
-        if (interaction.isStringSelectMenu()) {
-            try {
-                const customId = interaction.customId;
-
-                if (customId.startsWith('ticket_')) {
-                    const ticketCommand = client.commands.get('ticket');
-                    if (ticketCommand && typeof ticketCommand.handleSelectMenu === 'function') {
-                        await ticketCommand.handleSelectMenu(interaction, client);
-                    }
-                    return;
-                }
-
-                console.warn(`[INTERACTION] Menu inconnu : ${customId}`);
-
-            } catch (erreur) {
-                console.error(`[INTERACTION] Erreur menu :`, erreur.message);
-
-                try {
-                    if (erreur.code === 10062) return;
-
-                    if (interaction.replied || interaction.deferred) {
-                        await interaction.followUp({
-                            content: '[ERREUR] Une erreur est survenue.',
-                            ephemeral: true
-                        });
-                    } else {
-                        await interaction.reply({
-                            content: '[ERREUR] Une erreur est survenue.',
-                            ephemeral: true
-                        });
-                    }
-                } catch (replyError) {
-                    if (replyError.code !== 10062) {
-                        console.error('[INTERACTION] Erreur réponse menu :', replyError.message);
                     }
                 }
             }
