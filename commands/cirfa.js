@@ -3,7 +3,11 @@
 const {
     SlashCommandBuilder,
     PermissionFlagsBits,
-    EmbedBuilder
+    EmbedBuilder,
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
+    ChannelType
 } = require('discord.js');
 
 const ROLES_CIRFA = [
@@ -11,6 +15,10 @@ const ROLES_CIRFA = [
     '1504628622969798787',
     '1507547514264485969'
 ];
+
+const SALON_RENDEZ_VOUS = '1503487120332034089';
+const CATEGORIE_AIDE_RECRUES = '1502321983633887234';
+const SALON_TRANSCRIPTS = '1566071236864512060';
 
 function aRoleCIRFA(membre) {
     if (!membre) return false;
@@ -235,19 +243,204 @@ function creerEmbedsPartie2() {
     return embeds;
 }
 
+async function envoyerMessageTicket(interaction) {
+    const salon = interaction.guild.channels.cache.get(SALON_RENDEZ_VOUS);
+    
+    if (!salon) {
+        return interaction.editReply({
+            content: '[ERREUR] Salon de prise de rendez-vous introuvable.'
+        });
+    }
+
+    const embed = new EmbedBuilder()
+        .setColor(0x2B3A55)
+        .setTitle('PRISE DE RENDEZ-VOUS — FORMATION')
+        .setDescription('Vous souhaitez rejoindre la Division Vanguard et suivre la formation initiale ?\n\nCliquez sur le bouton ci-dessous pour ouvrir un ticket de rendez-vous. Un recruteur du CIRFA prendra contact avec vous pour convenir d\'un entretien.')
+        .addFields(
+            { name: 'Avant votre rendez-vous', value: '• Assurez-vous d\'être disponible pour un entretien vocal\n• Préparez vos questions sur la Division\n• Ayez votre microphone fonctionnel\n• Consultez le règlement de la Division', inline: false }
+        )
+        .setFooter({ text: 'Division Vanguard — CIRFA' })
+        .setTimestamp();
+
+    const bouton = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('cirfa_ouvrir_ticket')
+            .setLabel('Prendre Rendez-Vous pour une Formation')
+            .setStyle(ButtonStyle.Success)
+    );
+
+    try {
+        await salon.send({ embeds: [embed], components: [bouton] });
+        await interaction.editReply({
+            content: '[SUCCÈS] Le message de prise de rendez-vous a été envoyé dans le salon de prise de rendez-vous.'
+        });
+    } catch (erreur) {
+        console.error('[CIRFA] Erreur envoi message ticket :', erreur.message);
+        await interaction.editReply({
+            content: '[ERREUR] Impossible d\'envoyer le message. Vérifiez les permissions du bot.'
+        });
+    }
+}
+
+async function ouvrirTicket(interaction) {
+    const guild = interaction.guild;
+    const membre = interaction.member;
+
+    await interaction.deferReply({ ephemeral: true });
+
+    const categorie = guild.channels.cache.get(CATEGORIE_AIDE_RECRUES);
+    if (!categorie) {
+        return interaction.editReply({
+            content: '[ERREUR] Catégorie Aide Recrues introuvable.'
+        });
+    }
+
+    const nomSalon = `ticket-formation-${membre.user.username}`.toLowerCase().replace(/\s+/g, '-').substring(0, 100);
+
+    try {
+        const salon = await guild.channels.create({
+            name: nomSalon,
+            type: ChannelType.GuildText,
+            parent: CATEGORIE_AIDE_RECRUES,
+            topic: `Ticket de formation pour ${membre.user.tag} (${membre.id})`,
+            permissionOverwrites: [
+                {
+                    id: guild.id,
+                    deny: [PermissionFlagsBits.ViewChannel]
+                },
+                {
+                    id: membre.id,
+                    allow: [
+                        PermissionFlagsBits.ViewChannel,
+                        PermissionFlagsBits.SendMessages,
+                        PermissionFlagsBits.ReadMessageHistory,
+                        PermissionFlagsBits.AttachFiles
+                    ]
+                },
+                ...ROLES_CIRFA.map(roleId => ({
+                    id: roleId,
+                    allow: [
+                        PermissionFlagsBits.ViewChannel,
+                        PermissionFlagsBits.SendMessages,
+                        PermissionFlagsBits.ReadMessageHistory,
+                        PermissionFlagsBits.ManageMessages,
+                        PermissionFlagsBits.ManageThreads
+                    ]
+                }))
+            ]
+        });
+
+        const embed = new EmbedBuilder()
+            .setColor(0x2B3A55)
+            .setTitle('TICKET DE FORMATION')
+            .setDescription(`Bienvenue ${membre} !\n\nVotre ticket de formation a été créé avec succès. Un recruteur du CIRFA prendra contact avec vous sous peu.\n\n**Informations importantes :**\n• Assurez-vous d'être disponible pour un entretien vocal\n• Votre microphone doit être fonctionnel\n• Consultez le règlement de la Division avant l'entretien\n• Préparez vos questions sur la Division et le processus de recrutement`)
+            .addFields(
+                { name: 'Prochaines étapes', value: '1. Un recruteur vous contactera dans ce salon\n2. Vous conviendrez d\'une date et heure pour l\'entretien\n3. L\'entretien se déroulera dans un salon vocal de formation\n4. Après validation, vous serez intégré à la Division', inline: false }
+            )
+            .setFooter({ text: 'Division Vanguard — CIRFA' })
+            .setTimestamp();
+
+        const boutons = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId('cirfa_fermer_ticket')
+                .setLabel('Fermer le ticket')
+                .setStyle(ButtonStyle.Danger)
+        );
+
+        await salon.send({
+            content: `${membre} | <@&${ROLES_CIRFA[0]}>`,
+            embeds: [embed],
+            components: [boutons]
+        });
+
+        await interaction.editReply({
+            content: `[SUCCÈS] Votre ticket de formation a été créé : ${salon}`
+        });
+
+    } catch (erreur) {
+        console.error('[CIRFA] Erreur création ticket :', erreur.message);
+        await interaction.editReply({
+            content: '[ERREUR] Impossible de créer le ticket. Vérifiez les permissions du bot.'
+        });
+    }
+}
+
+async function fermerTicket(interaction) {
+    const guild = interaction.guild;
+    const salon = interaction.channel;
+
+    await interaction.deferReply({ ephemeral: true });
+
+    const embedFermeture = new EmbedBuilder()
+        .setColor(0xE74C3C)
+        .setTitle('TICKET FERMÉ')
+        .setDescription(`Ce ticket a été fermé par ${interaction.user}.\nLe salon sera supprimé dans 10 secondes.`)
+        .setFooter({ text: 'Division Vanguard — CIRFA' })
+        .setTimestamp();
+
+    try {
+        await salon.send({ embeds: [embedFermeture] });
+
+        // Générer le transcript
+        const messages = await salon.messages.fetch({ limit: 100 });
+        const transcript = messages.reverse().map(m => `[${m.createdAt.toISOString()}] ${m.author.tag}: ${m.content}`).join('\n');
+
+        const salonTranscripts = guild.channels.cache.get(SALON_TRANSCRIPTS);
+        if (salonTranscripts) {
+            const embedTranscript = new EmbedBuilder()
+                .setColor(0x2B3A55)
+                .setTitle(`TRANSCRIPT — ${salon.name}`)
+                .setDescription(`Ticket fermé par ${interaction.user}\nDate de fermeture : <t:${Math.floor(Date.now() / 1000)}:F>`)
+                .addFields(
+                    { name: 'Candidat', value: `<@${salon.topic?.match(/\((\d+)\)/)?.[1] || 'Inconnu'}>`, inline: true },
+                    { name: 'Salon', value: salon.name, inline: true }
+                )
+                .setFooter({ text: 'Division Vanguard — CIRFA' })
+                .setTimestamp();
+
+            const { AttachmentBuilder } = require('discord.js');
+            const fichier = new AttachmentBuilder(
+                Buffer.from(transcript, 'utf8'),
+                { name: `transcript-${salon.name}-${Date.now()}.txt` }
+            );
+
+            await salonTranscripts.send({ embeds: [embedTranscript], files: [fichier] });
+        }
+
+        await interaction.editReply({
+            content: '[SUCCÈS] Ticket fermé. Le salon sera supprimé dans 10 secondes.'
+        });
+
+        setTimeout(async () => {
+            try {
+                await salon.delete();
+            } catch (erreur) {
+                console.error('[CIRFA] Erreur suppression salon :', erreur.message);
+            }
+        }, 10000);
+
+    } catch (erreur) {
+        console.error('[CIRFA] Erreur fermeture ticket :', erreur.message);
+        await interaction.editReply({
+            content: '[ERREUR] Impossible de fermer le ticket.'
+        });
+    }
+}
+
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('cirfa')
-        .setDescription('Envoyer les procédures du CIRFA (réservé aux recruteurs)')
+        .setDescription('Commandes CIRFA (réservé aux recruteurs)')
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
         .setDMPermission(false)
         .addStringOption(option =>
-            option.setName('partie')
-                .setDescription('Choisir la partie à envoyer')
+            option.setName('option')
+                .setDescription('Choisir l\'action à effectuer')
                 .setRequired(true)
                 .addChoices(
                     { name: 'Partie 1 — Procédure de recrutement', value: 'partie1' },
-                    { name: 'Partie 2 — Déroulement en jeu', value: 'partie2' }
+                    { name: 'Partie 2 — Déroulement en jeu', value: 'partie2' },
+                    { name: 'Ticket — Message de prise de rendez-vous', value: 'ticket' }
                 )
         ),
 
@@ -259,28 +452,54 @@ module.exports = {
             });
         }
 
-        const choix = interaction.options.getString('partie');
+        const choix = interaction.options.getString('option');
 
         await interaction.deferReply({ ephemeral: true });
 
         try {
-            const embeds = choix === 'partie1' ? creerEmbedsPartie1() : creerEmbedsPartie2();
-            const nombreEmbeds = embeds.length;
-            const nomPartie = choix === 'partie1' ? 'Partie 1 (Procédure de recrutement)' : 'Partie 2 (Déroulement en jeu)';
+            if (choix === 'partie1') {
+                const embeds = creerEmbedsPartie1();
+                const nombreEmbeds = embeds.length;
 
-            for (let i = 0; i < embeds.length; i++) {
-                await interaction.channel.send({ embeds: [embeds[i]] });
-                await new Promise(resolve => setTimeout(resolve, 500));
+                for (let i = 0; i < embeds.length; i++) {
+                    await interaction.channel.send({ embeds: [embeds[i]] });
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+
+                await interaction.editReply({
+                    content: `[SUCCÈS] La Partie 1 (Procédure de recrutement) a été envoyée avec succès dans ce salon. ${nombreEmbeds} embeds publiés.`
+                });
             }
+            else if (choix === 'partie2') {
+                const embeds = creerEmbedsPartie2();
+                const nombreEmbeds = embeds.length;
 
-            await interaction.editReply({
-                content: `[SUCCÈS] La ${nomPartie} a été envoyée avec succès dans ce salon. ${nombreEmbeds} embeds publiés.`
-            });
+                for (let i = 0; i < embeds.length; i++) {
+                    await interaction.channel.send({ embeds: [embeds[i]] });
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+
+                await interaction.editReply({
+                    content: `[SUCCÈS] La Partie 2 (Déroulement en jeu) a été envoyée avec succès dans ce salon. ${nombreEmbeds} embeds publiés.`
+                });
+            }
+            else if (choix === 'ticket') {
+                await envoyerMessageTicket(interaction);
+            }
         } catch (erreur) {
-            console.error('[CIRFA] Erreur lors de l\'envoi :', erreur.message);
+            console.error('[CIRFA] Erreur lors de l\'exécution :', erreur.message);
             await interaction.editReply({
-                content: '[ERREUR] Impossible d\'envoyer les embeds. Vérifiez les permissions du bot dans ce salon.'
+                content: '[ERREUR] Une erreur est survenue lors de l\'exécution de la commande.'
             });
+        }
+    },
+
+    async handleButton(interaction) {
+        if (interaction.customId === 'cirfa_ouvrir_ticket') {
+            await ouvrirTicket(interaction);
+        }
+        else if (interaction.customId === 'cirfa_fermer_ticket') {
+            await fermerTicket(interaction);
         }
     }
 };
