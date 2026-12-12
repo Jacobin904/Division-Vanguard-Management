@@ -16,9 +16,9 @@ const {
 // ============================================================================
 
 const ROLES_CIRFA = [
-    '1503124531391365203',
-    '1504628622969798787',
-    '1507547514264485969'
+    '1503124531391365203', // CIRFA (bot)
+    '1504628622969798787', // Centre d'Information et de Recrutement des Forces Armées
+    '1507547514264485969'  // CIRFA spécialité
 ];
 
 const SALON_RENDEZ_VOUS = '1503487120332034089';
@@ -257,7 +257,7 @@ function creerEmbedsPartie2() {
 }
 
 // ============================================================================
-// OPTION TICKET : MESSAGE SANS EMBED + BOUTON
+// OPTION TICKET : JUSTE LE BOUTON (SANS EMBED, SANS TEXTE)
 // ============================================================================
 
 async function envoyerMessageTicket(interaction) {
@@ -269,7 +269,6 @@ async function envoyerMessageTicket(interaction) {
         });
     }
 
-    // Message simple sans embed, juste le bouton
     const bouton = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId('cirfa_ouvrir_ticket')
@@ -278,13 +277,14 @@ async function envoyerMessageTicket(interaction) {
     );
 
     try {
+        // Juste le bouton, sans texte (un espace minimal pour satisfaire Discord)
         await salon.send({
-            content: 'Vous souhaitez rejoindre la Division Vanguard et suivre la formation initiale ?\n\nCliquez sur le bouton ci-dessous pour ouvrir un ticket de rendez-vous. Un recruteur du CIRFA prendra contact avec vous pour convenir d\'un entretien.',
+            content: ' ',
             components: [bouton]
         });
 
         await interaction.editReply({
-            content: '[SUCCÈS] Le message de prise de rendez-vous a été envoyé dans le salon de prise de rendez-vous.'
+            content: '[SUCCÈS] Le bouton de prise de rendez-vous a été envoyé dans le salon.'
         });
     } catch (erreur) {
         console.error('[CIRFA] Erreur envoi message ticket :', erreur.message);
