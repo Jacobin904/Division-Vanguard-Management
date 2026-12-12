@@ -6,27 +6,20 @@ const {
     EmbedBuilder
 } = require('discord.js');
 
-// Rôles autorisés à utiliser la commande
 const ROLES_CIRFA = [
-    '1503124531391365203', // CIRFA (bot)
-    '1504628622969798787', // Centre d'Information et de Recrutement des Forces Armées
-    '1507547514264485969'  // CIRFA spécialité
+    '1503124531391365203',
+    '1504628622969798787',
+    '1507547514264485969'
 ];
 
-// Fonction pour vérifier si le membre a un rôle CIRFA
 function aRoleCIRFA(membre) {
     if (!membre) return false;
     return membre.roles.cache.some(role => ROLES_CIRFA.includes(role.id));
 }
 
-// ============================================================================
-// PARTIE 1 : PROCÉDURE DE RECRUTEMENT
-// ============================================================================
-
 function creerEmbedsPartie1() {
     const embeds = [];
 
-    // EMBED 1 : Introduction au CIRFA
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('PROCÉDURE DE RECRUTEMENT — CIRFA | DIVISION VANGUARD')
@@ -39,21 +32,19 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 2 : Étape 1 — Prise de contact
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('ÉTAPE 1 — PRISE DE CONTACT')
         .setDescription('Lorsqu\'un candidat ouvre un ticket dans le salon de prise de rendez-vous, le recruteur doit initier la procédure.')
         .addFields(
             { name: 'Actions du recruteur', value: '1. Se présenter en indiquant son nom et son grade\n2. Expliquer qu\'il sera chargé de réaliser l\'entretien oral\n3. Demander les disponibilités du candidat\n4. Convenir d\'une date et d\'une heure pour l\'entretien', inline: false },
-            { name: 'Message type', value: '« Bonjour, je me présente, [Nom], [Grade] au sein de la Division Vanguard. Je serai chargé de réaliser votre entretien oral dans le cadre de votre recrutement.\n\nQuelles sont vos disponibilités afin que nous puissions convenir d\'une date et d\'une heure pour procéder à votre entretien ? »', inline: false },
+            { name: 'Message type à copier', value: '```Bonjour, je me présente, [Nom], [Grade] au sein de la Division Vanguard. Je serai chargé de réaliser votre entretien oral dans le cadre de votre recrutement.\n\nQuelles sont vos disponibilités afin que nous puissions convenir d\'une date et d\'une heure pour procéder à votre entretien ?```', inline: false },
             { name: 'Lieu de l\'entretien', value: 'L\'entretien oral se déroule dans l\'un des salons vocaux de formation : Vocal-Formation-I ou Vocal-Formation-II.', inline: false }
         )
         .setFooter({ text: 'Division Vanguard — CIRFA — Partie 2/9' })
         .setTimestamp()
     );
 
-    // EMBED 3 : Étape 2 — Choix du statut d'engagement
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('ÉTAPE 2 — CHOIX DU STATUT D\'ENGAGEMENT')
@@ -67,7 +58,6 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 4 : Étape 3 — Entretien oral
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('ÉTAPE 3 — ENTRETIEN ORAL')
@@ -81,7 +71,6 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 5 : Étape 4 — Grille d'évaluation
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('ÉTAPE 4 — GRILLE D\'ÉVALUATION')
@@ -96,7 +85,6 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 6 : Étape 5 — Validation et intégration
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('ÉTAPE 5 — VALIDATION ET INTÉGRATION')
@@ -110,7 +98,6 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 7 : Système de promotion par mérite
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('SYSTÈME DE PROMOTION PAR MÉRITE')
@@ -124,21 +111,19 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 8 : Règles d'inactivité
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('RÈGLES D\'INACTIVITÉ — SOLDATS UNIQUEMENT')
         .setDescription('Les membres ayant choisi le statut Soldat sont soumis à des règles strictes de présence.')
         .addFields(
             { name: 'Échelle d\'avertissement', value: '• 1 semaine d\'inactivité : Premier avertissement envoyé en message privé\n• 2 semaines d\'inactivité : Second avertissement avec préavis de renvoi\n• Au-delà de 2 semaines : Renvoi possible de l\'unité', inline: false },
-            { name: 'Modèle de préavis de renvoi', value: '« [PRÉAVIS DE RENVOI]\n\nBonjour [Nom],\n\nNous constatons que vous n\'avez pas participé aux activités de la Division Vanguard depuis [X] semaines.\n\nConformément au règlement, les membres ayant choisi le statut Soldat doivent maintenir une participation régulière.\n\nVous avez un délai de [48h/72h] pour justifier votre absence ou reprendre les activités.\n\nPassé ce délai, votre statut sera réévalué et vous pourriez être renvoyé de l\'unité.\n\nCordialement,\nL\'État-Major de la Division Vanguard »', inline: false },
+            { name: 'Modèle de préavis de renvoi à copier', value: '```\n[PRÉAVIS DE RENVOI]\n\nBonjour [Nom],\n\nNous constatons que vous n\'avez pas participé aux activités de la Division Vanguard depuis [X] semaines.\n\nConformément au règlement, les membres ayant choisi le statut Soldat doivent maintenir une participation régulière.\n\nVous avez un délai de [48h/72h] pour justifier votre absence ou reprendre les activités.\n\nPassé ce délai, votre statut sera réévalué et vous pourriez être renvoyé de l\'unité.\n\nCordialement,\nL\'État-Major de la Division Vanguard\n```', inline: false },
             { name: 'Exceptions', value: 'Les absences justifiées (études, travail, raisons personnelles) doivent être communiquées au préalable via le salon des demandes de permission. Les membres en congé autorisé ne sont pas concernés par ces règles.', inline: false }
         )
         .setFooter({ text: 'Division Vanguard — CIRFA — Partie 8/9' })
         .setTimestamp()
     );
 
-    // EMBED 9 : Professionnalisme et contact
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('PROFESSIONNALISME ET CONTACT')
@@ -154,14 +139,9 @@ function creerEmbedsPartie1() {
     return embeds;
 }
 
-// ============================================================================
-// PARTIE 2 : DÉROULEMENT EN JEU
-// ============================================================================
-
 function creerEmbedsPartie2() {
     const embeds = [];
 
-    // EMBED 1 : Introduction au déroulement en jeu
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('DÉROULEMENT EN JEU — DIVISION VANGUARD')
@@ -174,7 +154,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 2 : Briefing avant opération
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('LE BRIEFING AVANT OPÉRATION')
@@ -188,7 +167,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 3 : Déroulement de l'opération
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('DÉROULEMENT DE L\'OPÉRATION')
@@ -202,7 +180,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 4 : Communication radio
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('COMMUNICATION RADIO ET PROTOCOLES')
@@ -216,7 +193,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 5 : Débriefing et rapport
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('DÉBRIEFING ET RAPPORT D\'APRÈS-ACTION')
@@ -230,7 +206,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 6 : Progression en jeu
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('PROGRESSION EN JEU ET SPÉCIALISATIONS')
@@ -244,7 +219,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 7 : Règles d'engagement
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('RÈGLES D\'ENGAGEMENT ET CONDUITE')
@@ -261,27 +235,23 @@ function creerEmbedsPartie2() {
     return embeds;
 }
 
-// ============================================================================
-// COMMANDE PRINCIPALE
-// ============================================================================
-
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('cirfa')
         .setDescription('Envoyer les procédures du CIRFA (réservé aux recruteurs)')
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
         .setDMPermission(false)
-        .addSubcommand(sub =>
-            sub.setName('partie1')
-                .setDescription('Envoyer la Partie 1 : Procédure de recrutement')
-        )
-        .addSubcommand(sub =>
-            sub.setName('partie2')
-                .setDescription('Envoyer la Partie 2 : Déroulement en jeu')
+        .addStringOption(option =>
+            option.setName('partie')
+                .setDescription('Choisir la partie à envoyer')
+                .setRequired(true)
+                .addChoices(
+                    { name: 'Partie 1 — Procédure de recrutement', value: 'partie1' },
+                    { name: 'Partie 2 — Déroulement en jeu', value: 'partie2' }
+                )
         ),
 
     async execute(interaction) {
-        // Vérification du rôle CIRFA
         if (!aRoleCIRFA(interaction.member)) {
             return interaction.reply({
                 content: '[ERREUR] Vous devez posséder un rôle du CIRFA pour utiliser cette commande.',
@@ -289,39 +259,23 @@ module.exports = {
             });
         }
 
-        const sousCommande = interaction.options.getSubcommand();
+        const choix = interaction.options.getString('partie');
 
         await interaction.deferReply({ ephemeral: true });
 
         try {
-            if (sousCommande === 'partie1') {
-                const embeds = creerEmbedsPartie1();
-                
-                // Envoi des embeds un par un avec un petit délai
-                for (let i = 0; i < embeds.length; i++) {
-                    await interaction.channel.send({ embeds: [embeds[i]] });
-                    // Petit délai pour éviter le rate limit
-                    await new Promise(resolve => setTimeout(resolve, 500));
-                }
+            const embeds = choix === 'partie1' ? creerEmbedsPartie1() : creerEmbedsPartie2();
+            const nombreEmbeds = embeds.length;
+            const nomPartie = choix === 'partie1' ? 'Partie 1 (Procédure de recrutement)' : 'Partie 2 (Déroulement en jeu)';
 
-                await interaction.editReply({
-                    content: '[SUCCÈS] La Partie 1 (Procédure de recrutement) a été envoyée avec succès dans ce salon. 9 embeds publiés.'
-                });
+            for (let i = 0; i < embeds.length; i++) {
+                await interaction.channel.send({ embeds: [embeds[i]] });
+                await new Promise(resolve => setTimeout(resolve, 500));
             }
-            else if (sousCommande === 'partie2') {
-                const embeds = creerEmbedsPartie2();
-                
-                // Envoi des embeds un par un avec un petit délai
-                for (let i = 0; i < embeds.length; i++) {
-                    await interaction.channel.send({ embeds: [embeds[i]] });
-                    // Petit délai pour éviter le rate limit
-                    await new Promise(resolve => setTimeout(resolve, 500));
-                }
 
-                await interaction.editReply({
-                    content: '[SUCCÈS] La Partie 2 (Déroulement en jeu) a été envoyée avec succès dans ce salon. 7 embeds publiés.'
-                });
-            }
+            await interaction.editReply({
+                content: `[SUCCÈS] La ${nomPartie} a été envoyée avec succès dans ce salon. ${nombreEmbeds} embeds publiés.`
+            });
         } catch (erreur) {
             console.error('[CIRFA] Erreur lors de l\'envoi :', erreur.message);
             await interaction.editReply({
