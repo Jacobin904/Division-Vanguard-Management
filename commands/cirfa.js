@@ -23,7 +23,7 @@ const ROLES_CIRFA = [
 ];
 
 const SALON_RENDEZ_VOUS = '1503487120332034089';
-const SALON_TICKETS_INTERNES = '1502321983633887234'; // transcripts envoyés ici
+const SALON_TICKETS_INTERNES = '1502321983633887234';
 
 const NOMS_CATEGORIE_TICKET = [
     'aide recrues',
@@ -55,7 +55,6 @@ function trouverCategorieTickets(guild) {
 function creerEmbedsPartie1() {
     const embeds = [];
 
-    // EMBED 1 : Introduction
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('PROCÉDURE DE RECRUTEMENT — CIRFA | DIVISION VANGUARD')
@@ -68,7 +67,6 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 2 : Étape 1 — Prise de contact
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('ÉTAPE 1 — PRISE DE CONTACT')
@@ -81,7 +79,6 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 3 : Étape 2 — Choix du statut
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('ÉTAPE 2 — CHOIX DU STATUT D\'ENGAGEMENT')
@@ -95,36 +92,29 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 4 : Étape 3 — Entretien oral
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('ÉTAPE 3 — ENTRETIEN ORAL')
         .setDescription('Une fois le rendez-vous fixé, le recruteur pose les questions suivantes au candidat lors de l\'entretien vocal.')
         .addFields(
-            { name: 'Questions d\'expérience', value: '1. Depuis combien de temps jouez-vous à BRM5 ?\n2. Quel est votre niveau actuel sur le jeu ?\n3. Connaissez-vous les différentes factions de BRM5 ?\n4. Avez-vous déjà participé à des opérations militaires sur le jeu ?', inline: false },
-            { name: 'Questions de roleplay', value: '5. Avez-vous déjà pratiqué le Roleplay sur Roblox ?\n6. Avez-vous déjà été membre d\'un groupe militaire RP ?\n7. Avez-vous déjà occupé un poste à responsabilités dans un groupe ?', inline: false },
-            { name: 'Questions de motivation', value: '8. Quelles sont vos disponibilités ? (jours et heures)\n9. Pourquoi souhaitez-vous rejoindre la Division Vanguard ?\n10. Quel statut avez-vous choisi : Engagé Volontaire ou Soldat ?', inline: false }
+            { name: 'Questions à poser durant l\'entretien', value: '```\nQUESTIONS D\'EXPÉRIENCE :\n\n1. Depuis combien de temps jouez-vous à BRM5 ?\n2. Quel est votre niveau actuel sur le jeu ?\n3. Connaissez-vous les différentes factions de BRM5 ?\n4. Avez-vous déjà participé à des opérations militaires sur le jeu ?\n\nQUESTIONS DE ROLEPLAY :\n\n5. Avez-vous déjà pratiqué le Roleplay sur Roblox ?\n6. Avez-vous déjà été membre d\'un groupe militaire RP ?\n7. Avez-vous déjà occupé un poste à responsabilités dans un groupe ?\n\nQUESTIONS DE MOTIVATION :\n\n8. Quelles sont vos disponibilités ? (jours et heures)\n9. Pourquoi souhaitez-vous rejoindre la Division Vanguard ?\n10. Quel statut avez-vous choisi : Engagé Volontaire ou Soldat ?\n```', inline: false }
         )
         .setFooter({ text: 'Division Vanguard — CIRFA — Partie 4/10' })
         .setTimestamp()
     );
 
-    // EMBED 5 : Étape 4 — Grille d'évaluation
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('ÉTAPE 4 — GRILLE D\'ÉVALUATION')
         .setDescription('Le recruteur remplit la grille d\'évaluation ci-dessous après l\'entretien. Cette grille est uniquement informative et ne constitue pas un critère d\'acceptation ou de refus.')
         .addFields(
-            { name: 'Critères d\'évaluation (note sur 25)', value: '• Expérience sur BRM5 : __/5\n• Connaissance du jeu : __/5\n• Expérience en Roleplay : __/5\n• Expérience militaire RP : __/5\n• Connaissance des factions : __/5', inline: false },
-            { name: 'Niveaux généraux', value: '• 20 à 25 : Très expérimenté\n• 15 à 19 : Expérimenté\n• 10 à 14 : Intermédiaire\n• 5 à 9 : Débutant\n• 0 à 4 : Nouveau joueur', inline: false },
-            { name: 'Informations à consigner', value: '• Candidat : [Nom Discord]\n• Statut choisi : [EV / SDT]\n• Recruteur : [Nom du recruteur]\n• Grade du recruteur : [Grade]\n• Date de l\'entretien : [Date]\n• Commentaires du recruteur : [Observations]', inline: false },
+            { name: 'Grille d\'évaluation à remplir', value: '```\nGRILLE D\'ÉVALUATION — CIRFA | DIVISION VANGUARD\n\nÉVALUATION DU CANDIDAT\n\nExpérience sur BRM5 : __/5\nConnaissance du jeu : __/5\nExpérience en Roleplay : __/5\nExpérience militaire RP : __/5\nConnaissance des factions : __/5\n\nSCORE TOTAL : __/25\n\nNIVEAU GÉNÉRAL :\n• 20 à 25 : Très expérimenté\n• 15 à 19 : Expérimenté\n• 10 à 14 : Intermédiaire\n• 5 à 9 : Débutant\n• 0 à 4 : Nouveau joueur\n\nINFORMATIONS DU RECRUTEMENT\n\nCandidat :\nRecruteur :\nGrade :\nDate de l\'entretien :\n\nCOMMENTAIRES DU RECRUTEUR :\n\n```', inline: false },
             { name: 'Important', value: 'Tous les candidats peuvent poursuivre leur recrutement, peu importe leur score. La grille sert uniquement à adapter l\'accompagnement et les futures formations.', inline: false }
         )
         .setFooter({ text: 'Division Vanguard — CIRFA — Partie 5/10' })
         .setTimestamp()
     );
 
-    // EMBED 6 : Étape 5 — Validation et intégration
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('ÉTAPE 5 — VALIDATION ET INTÉGRATION')
@@ -138,7 +128,6 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 7 : Système de promotion
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('SYSTÈME DE PROMOTION PAR MÉRITE')
@@ -152,7 +141,6 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 8 : Règles d'inactivité
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('RÈGLES D\'INACTIVITÉ — SOLDATS UNIQUEMENT')
@@ -165,7 +153,6 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 9 : Professionnalisme et contact
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('PROFESSIONNALISME ET CONTACT')
@@ -178,16 +165,15 @@ function creerEmbedsPartie1() {
         .setTimestamp()
     );
 
-    // EMBED 10 : SCRIPTS À DIRE (NOUVEAU)
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
         .setTitle('SCRIPTS DE COMMUNICATION — CIRFA')
         .setDescription('Voici l\'ensemble des messages types à utiliser durant la procédure de recrutement. Copiez-les et adaptez-les selon la situation.')
         .addFields(
-            { name: 'Message de prise de contact', value: '```Bonjour, je me présente, [Nom], [Grade] au sein de la Division Vanguard. Je serai chargé de réaliser votre entretien oral dans le cadre de votre recrutement.\n\nQuelles sont vos disponibilités afin que nous puissions convenir d\'une date et d\'une heure pour procéder à votre entretien ?```', inline: false },
-            { name: 'Message de confirmation du rendez-vous', value: '```Parfait, je vous confirme notre rendez-vous le [Date] à [Heure] dans le salon vocal de formation.\n\nMerci de vous présenter 5 minutes avant l\'heure prévue avec un microphone fonctionnel.\n\nCordialement,\n[Nom], [Grade]```', inline: false },
-            { name: 'Message d\'acceptation', value: '```Félicitations !\n\nVotre candidature a été validée par l\'État-Major de la Division Vanguard. Vous êtes officiellement accepté(e) au sein de notre unité.\n\nVous allez recevoir votre grade de [EVI/SDT] ainsi que l\'accès aux salons de formation. Un mentor vous sera attribué pour vous accompagner durant vos premières semaines.\n\nBienvenue parmi nous.\n\nCordialement,\nL\'État-Major de la Division Vanguard```', inline: false },
-            { name: 'Message de refus', value: '```Bonjour,\n\nNous vous remercions pour l\'intérêt que vous portez à la Division Vanguard et pour le temps consacré à l\'entretien.\n\nAprès étude attentive de votre candidature, nous avons le regret de vous informer que celle-ci n\'a pas été retenue pour le moment.\n\nNous vous encourageons à retenter votre chance ultérieurement et vous souhaitons une excellente continuation.\n\nCordialement,\nL\'État-Major de la Division Vanguard```', inline: false },
+            { name: 'Message de prise de contact', value: '```\nBonjour, je me présente, [Nom], [Grade] au sein de la Division Vanguard. Je serai chargé de réaliser votre entretien oral dans le cadre de votre recrutement.\n\nQuelles sont vos disponibilités afin que nous puissions convenir d\'une date et d\'une heure pour procéder à votre entretien ?\n```', inline: false },
+            { name: 'Message de confirmation du rendez-vous', value: '```\nParfait, je vous confirme notre rendez-vous le [Date] à [Heure] dans le salon vocal de formation.\n\nMerci de vous présenter 5 minutes avant l\'heure prévue avec un microphone fonctionnel.\n\nCordialement,\n[Nom], [Grade]\n```', inline: false },
+            { name: 'Message d\'acceptation', value: '```\nFélicitations !\n\nVotre candidature a été validée par l\'État-Major de la Division Vanguard. Vous êtes officiellement accepté(e) au sein de notre unité.\n\nVous allez recevoir votre grade de [EVI/SDT] ainsi que l\'accès aux salons de formation. Un mentor vous sera attribué pour vous accompagner durant vos premières semaines.\n\nBienvenue parmi nous.\n\nCordialement,\nL\'État-Major de la Division Vanguard\n```', inline: false },
+            { name: 'Message de refus', value: '```\nBonjour,\n\nNous vous remercions pour l\'intérêt que vous portez à la Division Vanguard et pour le temps consacré à l\'entretien.\n\nAprès étude attentive de votre candidature, nous avons le regret de vous informer que celle-ci n\'a pas été retenue pour le moment.\n\nNous vous encourageons à retenter votre chance ultérieurement et vous souhaitons une excellente continuation.\n\nCordialement,\nL\'État-Major de la Division Vanguard\n```', inline: false },
             { name: 'Préavis de renvoi (inactivité)', value: '```\n[PRÉAVIS DE RENVOI]\n\nBonjour [Nom],\n\nNous constatons que vous n\'avez pas participé aux activités de la Division Vanguard depuis [X] semaines.\n\nConformément au règlement, les membres ayant choisi le statut Soldat doivent maintenir une participation régulière.\n\nVous avez un délai de [48h/72h] pour justifier votre absence ou reprendre les activités.\n\nPassé ce délai, votre statut sera réévalué et vous pourriez être renvoyé de l\'unité.\n\nCordialement,\nL\'État-Major de la Division Vanguard\n```', inline: false }
         )
         .setFooter({ text: '« La victoire favorise ceux qui se préparent. » — Division Vanguard — CIRFA — Partie 10/10' })
@@ -204,7 +190,6 @@ function creerEmbedsPartie1() {
 function creerEmbedsPartie2() {
     const embeds = [];
 
-    // EMBED 1 : Introduction
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('DÉROULEMENT EN JEU — DIVISION VANGUARD')
@@ -217,7 +202,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 2 : Briefing
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('LE BRIEFING AVANT OPÉRATION')
@@ -231,7 +215,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 3 : Déroulement
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('DÉROULEMENT DE L\'OPÉRATION')
@@ -245,7 +228,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 4 : Communication radio
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('COMMUNICATION RADIO ET PROTOCOLES')
@@ -259,7 +241,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 5 : Débriefing
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('DÉBRIEFING ET RAPPORT D\'APRÈS-ACTION')
@@ -273,7 +254,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 6 : Progression
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('PROGRESSION EN JEU ET SPÉCIALISATIONS')
@@ -287,7 +267,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 7 : Règles d'engagement
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('RÈGLES D\'ENGAGEMENT ET CONDUITE')
@@ -301,7 +280,6 @@ function creerEmbedsPartie2() {
         .setTimestamp()
     );
 
-    // EMBED 8 : SCRIPTS À DIRE + BOUTON CONSULTER UN MEMBRE (NOUVEAU)
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
         .setTitle('SCRIPTS D\'OPÉRATION — CIRFA')
@@ -310,7 +288,7 @@ function creerEmbedsPartie2() {
             { name: 'Annonce d\'opération', value: '```\n[ORDRE D\'OPÉRATION]\n\nOpération : [Nom de l\'opération]\nDate : [Date]\nHeure : [Heure]\nPoint de rassemblement : [Lieu]\nCommandant d\'opération : [Nom]\n\nBriefing vocal à [Heure] dans le salon dédié.\nPrésence obligatoire pour tous les militaires concernés.\n\nCordialement,\nL\'État-Major de la Division Vanguard\n```', inline: false },
             { name: 'Briefing type', value: '```\nBRIEFING — OPÉRATION [NOM]\n\nSITUATION :\n[Description de la situation tactique]\n\nMISSION :\n[Objectifs primaires et secondaires]\n\nEXÉCUTION :\n[Plan d\'action détaillé par équipe]\n\nLOGISTIQUE :\n[Équipement, munitions, soutien médical]\n\nCOMMANDEMENT :\n[Indicatifs radio, chaîne de commandement]\n\nDes questions ?\n```', inline: false },
             { name: 'Message de débriefing', value: '```\nDÉBRIEFING — OPÉRATION [NOM]\n\nMerci à tous pour votre participation.\n\nPoints positifs :\n• [Point positif 1]\n• [Point positif 2]\n\nPoints à améliorer :\n• [Point à améliorer 1]\n• [Point à améliorer 2]\n\nProchaine opération : [Date et heure]\n\nN\'oubliez pas de soumettre votre rapport d\'après-action dans le salon dédié.\n\nCordialement,\n[Nom], [Grade]\n```', inline: false },
-            { name: 'Consultation d\'un membre', value: 'Vous avez besoin de consulter un membre de la Division pour une question spécifique, une mise au point ou une discussion ? Utilisez le bouton ci-dessous pour ouvrir un ticket privé avec lui.', inline: false }
+            { name: 'Consultation d\'un membre', value: 'Vous avez besoin de consulter un membre de la Division pour une question spécifique, une mise au point ou une discussion ? Utilisez le menu ci-dessous pour ouvrir un ticket privé avec lui.', inline: false }
         )
         .setFooter({ text: '« Excellence, Discipline, Cohésion. » — Division Vanguard — Opérations — Partie 8/8' })
         .setTimestamp()
@@ -450,7 +428,7 @@ async function ouvrirTicket(interaction) {
 }
 
 // ============================================================================
-// CONSULTATION D'UN MEMBRE (NOUVEAU)
+// CONSULTATION D'UN MEMBRE
 // ============================================================================
 
 async function consulterMembre(interaction) {
@@ -591,7 +569,6 @@ async function fermerTicket(interaction) {
             return `[${date}] ${auteur} : ${contenu}`;
         }).join('\n');
 
-        // Envoi dans tickets-internes (au lieu de rapports-cirfa)
         const salonTicketsInternes = guild.channels.cache.get(SALON_TICKETS_INTERNES);
         if (salonTicketsInternes) {
             const matchId = salon.topic?.match(/\((\d+)\)/);
@@ -689,13 +666,11 @@ module.exports = {
                 const embeds = creerEmbedsPartie2();
                 const nombreEmbeds = embeds.length;
 
-                // Envoie tous les embeds SAUF le dernier
                 for (let i = 0; i < embeds.length - 1; i++) {
                     await interaction.channel.send({ embeds: [embeds[i]] });
                     await new Promise(resolve => setTimeout(resolve, 500));
                 }
 
-                // Le dernier embed contient le bouton "Consulter un Membre"
                 const dernierEmbed = embeds[embeds.length - 1];
                 const menuUtilisateur = new ActionRowBuilder().addComponents(
                     new UserSelectMenuBuilder()
