@@ -4,15 +4,20 @@ const {
     SlashCommandBuilder,
     PermissionFlagsBits,
     ChannelType,
-    AttachmentBuilder
+    AttachmentBuilder,
+    EmbedBuilder
 } = require('discord.js');
+
+// ============================================================================
+// CONFIGURATION
+// ============================================================================
 
 const ROLES = {
     STAFF: [
-        '1502329914224017710',
-        '1502321921113460827',
-        '1502321894462980257',
-        '1502321920652345484'
+        '1502329914224017710', // Fondation
+        '1502321921113460827', // Administrateur
+        '1502321894462980257', // Manager de Communauté (à supprimer)
+        '1502321920652345484'  // Directeur (à supprimer)
     ],
     OFFICIER: [
         '1502321913169707089',
@@ -67,64 +72,101 @@ const TOUS_MILITAIRES = [
 ];
 
 const HAUT_COMMANDMENT = [
-    ...ROLES.STAFF,
+    ...ROLES.STAFF.slice(0, 2), // Fondation + Administrateur seulement
     ...ROLES.OFFICIER.slice(0, 7)
 ];
 
+// Rôles à déplacer tout en bas de la hiérarchie
+const ROLES_A_SUPPRIMER = [
+    '1502321894462980257', // Manager de Communauté
+    '1502321920652345484'  // Directeur
+];
+
+// Fondateurs à vérifier
+const FONDATEURS = [
+    { id: '1281784488854159421', nom: 'jacobin904' },
+    { id: '1416237976043786323', nom: 'Bibibopm' },
+    { id: '1413301937067003914', nom: 'Felix' }
+];
+
+const ID_ROLE_FONDATION = '1502329914224017710';
+
+// Structure attendue des salons (catégorie → salons)
+const STRUCTURE_SALONS = {
+    'information rp': [
+        { nom: '📕┃règles-du-serveur', type: 'texte' },
+        { nom: '📣┃annonces', type: 'annonces' },
+        { nom: '🥇┃présentation', type: 'texte' },
+        { nom: '📗┃lore-brm5-roblox', type: 'texte' },
+        { nom: '📙┃faq', type: 'texte' },
+        { nom: '🔗┃liens-utiles', type: 'texte' }
+    ],
+    'aide recrues': [
+        { nom: '➕┃information', type: 'texte' },
+        { nom: '📄┃prendre-rendez-vous', type: 'texte' },
+        { nom: '🌍┃général-recrue', type: 'texte' },
+        { nom: 'Vocal Formation I', type: 'vocal' },
+        { nom: 'Vocal Formation II', type: 'vocal' }
+    ],
+    'communication generale': [
+        { nom: '🌍┃général', type: 'texte' },
+        { nom: '🌐┃hors-sujet', type: 'texte' },
+        { nom: '🎟️┃partage-média-clips', type: 'texte' },
+        { nom: '⭐┃félicitations', type: 'texte' },
+        { nom: '❔┃suggestions', type: 'forum' },
+        { nom: '🌞┃support', type: 'texte' },
+        { nom: '🤝┃partenariat', type: 'texte' },
+        { nom: '📡┃notre-pub', type: 'texte' }
+    ],
+    'operations militaires': [
+        { nom: '📢┃ordres-opération', type: 'texte' },
+        { nom: '📋┃planning-opérations', type: 'texte' },
+        { nom: '📝┃rapports-mission', type: 'texte' },
+        { nom: '📖┃protocole', type: 'forum' },
+        { nom: '🎖️┃conseil-officiers', type: 'texte' }
+    ],
+    'unites speciales': [
+        { nom: '🚁┃pilotes', type: 'texte' },
+        { nom: '🎯┃forces-spéciales', type: 'texte' },
+        { nom: '⚕️┃médecins', type: 'texte' },
+        { nom: '🎯┃snipers-élite', type: 'texte' },
+        { nom: '📡┃opérateurs-mission', type: 'texte' }
+    ],
+    'formation et entrainement': [
+        { nom: '🎓┃académie-militaire', type: 'texte' },
+        { nom: '🎭┃guides-tactiques', type: 'texte' },
+        { nom: '🎮┃entraînement-brm5', type: 'texte' },
+        { nom: '🖱️┃résultats-formation', type: 'texte' }
+    ],
+    'salons vocaux': [
+        { nom: '🎙️┃vocal-général', type: 'vocal' },
+        { nom: '🎙️┃vocal-administration', type: 'vocal' },
+        { nom: '🎙️┃vocal-état-major', type: 'vocal' },
+        { nom: '🎙️┃vocal-commandement', type: 'vocal' },
+        { nom: '🎙️┃vocal-pilotes', type: 'vocal' },
+        { nom: '🎙️┃vocal-forces-spéc', type: 'vocal' },
+        { nom: '🎙️┃vocal-opérations', type: 'vocal' }
+    ],
+    'administration interne': [
+        { nom: 'procédure-de-recrutement-cirfa', type: 'texte' },
+        { nom: 'logs-bot', type: 'texte' },
+        { nom: 'config-serveur', type: 'texte' },
+        { nom: 'tickets-internes', type: 'texte' },
+        { nom: 'uptime-robot', type: 'texte' }
+    ],
+    'etat major': [
+        { nom: 'statistiques', type: 'texte' },
+        { nom: 'documents-internes', type: 'texte' },
+        { nom: 'discussions-état-major', type: 'texte' },
+        { nom: 'registre-promotions', type: 'texte' },
+        { nom: 'sanctions-disciplinaires', type: 'texte' },
+        { nom: 'décisions-stratégiques', type: 'texte' },
+        { nom: 'staff-général', type: 'texte' }
+    ]
+};
+
 // ============================================================================
-// FONCTION DE REPOSITIONNEMENT DES RÔLES
-// ============================================================================
-
-async function repositionnerRoles(guild) {
-    try {
-        console.log('[FIXPERMS] Vérification de la hiérarchie des rôles...');
-        
-        // Trouver le rôle le plus haut du serveur (hors @everyone)
-        const tousLesRoles = guild.roles.cache
-            .filter(r => r.id !== guild.id)
-            .sort((a, b) => b.position - a.position);
-        
-        const roleLePlusHaut = tousLesRoles.first();
-        const positionRoleLePlusHaut = roleLePlusHaut ? roleLePlusHaut.position : 100;
-        
-        console.log(`[FIXPERMS] Rôle le plus haut : "${roleLePlusHaut?.name}" à la position ${positionRoleLePlusHaut}`);
-        
-        // Ordre des rôles à repositionner (du plus haut au plus bas)
-        // Le rôle "." sera placé juste en dessous du rôle le plus haut du serveur
-        const ordreRoles = [
-            '1502321922590113892', // Le rôle "." (tout en haut, juste en dessous du bot)
-            '1566931575201861753', // new role (juste en dessous du rôle ".")
-            '1502329914224017710', // Fondation
-            '1502321921113460827'  // Admin Interne
-        ];
-
-        const roles = guild.roles.cache;
-        let positionActuelle = positionRoleLePlusHaut - 1;
-
-        for (const roleId of ordreRoles) {
-            const role = roles.get(roleId);
-            if (role) {
-                if (role.position !== positionActuelle) {
-                    try {
-                        await role.setPosition(positionActuelle);
-                        console.log(`[FIXPERMS] Rôle "${role.name}" repositionné à la position ${positionActuelle}`);
-                    } catch (erreur) {
-                        console.error(`[FIXPERMS] Erreur repositionnement "${role.name}" :`, erreur.message);
-                    }
-                }
-                positionActuelle--;
-            } else {
-                console.log(`[FIXPERMS] Rôle "${roleId}" introuvable, passage au suivant.`);
-            }
-        }
-        console.log('[FIXPERMS] Hiérarchie des rôles vérifiée et corrigée.');
-    } catch (erreur) {
-        console.error('[FIXPERMS] Erreur critique lors du repositionnement des rôles :', erreur.message);
-    }
-}
-
-// ============================================================================
-// UTILITAIRES
+// FONCTIONS UTILITAIRES
 // ============================================================================
 
 function normaliser(texte) {
@@ -163,6 +205,221 @@ function nomCategorie(salon, guild) {
 function nomSalon(salon) {
     return normaliser(salon.name);
 }
+
+// ============================================================================
+// REPOSITIONNEMENT DES RÔLES
+// ============================================================================
+
+async function repositionnerRoles(guild, rapport) {
+    try {
+        rapport.push('[ROLES] Début du repositionnement des rôles...');
+        
+        // Ordre des rôles à repositionner (du plus haut au plus bas)
+        const ordreRoles = [
+            '1502329914224017710', // Fondation
+            '1502321921113460827', // Administrateur
+            '1502321913169707089', // Général d'Armée
+            '1502321912314073251', // Général de Corps d'Armée
+            '1502321911433138387', // Général de Division
+            '1502321910665580745'  // Général de Brigade
+        ];
+
+        const roles = guild.roles.cache;
+        
+        // Déplacer les rôles à supprimer tout en bas
+        for (const roleId of ROLES_A_SUPPRIMER) {
+            const role = roles.get(roleId);
+            if (role) {
+                try {
+                    await role.setPosition(0);
+                    rapport.push(`[ROLES] Rôle "${role.name}" déplacé tout en bas de la hiérarchie`);
+                } catch (erreur) {
+                    rapport.push(`[ROLES] Erreur déplacement "${role.name}" : ${erreur.message}`);
+                }
+            }
+        }
+
+        // Repositionner les rôles principaux
+        let positionActuelle = 1;
+        for (const roleId of ordreRoles) {
+            const role = roles.get(roleId);
+            if (role) {
+                if (role.position !== positionActuelle) {
+                    try {
+                        await role.setPosition(positionActuelle);
+                        rapport.push(`[ROLES] Rôle "${role.name}" repositionné à la position ${positionActuelle}`);
+                    } catch (erreur) {
+                        rapport.push(`[ROLES] Erreur repositionnement "${role.name}" : ${erreur.message}`);
+                    }
+                }
+                positionActuelle++;
+            }
+        }
+        rapport.push('[ROLES] Repositionnement des rôles terminé.');
+    } catch (erreur) {
+        rapport.push(`[ROLES] Erreur critique : ${erreur.message}`);
+    }
+}
+
+// ============================================================================
+// RENOMMAGE ET ORGANISATION DES SALONS
+// ============================================================================
+
+async function organiserSalons(guild, rapport) {
+    try {
+        rapport.push('[SALONS] Début de l\'organisation des salons...');
+        
+        await guild.channels.fetch();
+        
+        const categories = guild.channels.cache.filter(c => c.type === ChannelType.GuildCategory);
+        const salons = guild.channels.cache.filter(c => !estFil(c) && c.type !== ChannelType.GuildCategory);
+        
+        // Liste de tous les noms de salons attendus
+        const nomsAttendues = new Set();
+        for (const catNom in STRUCTURE_SALONS) {
+            for (const salon of STRUCTURE_SALONS[catNom]) {
+                nomsAttendues.add(normaliser(salon.nom));
+            }
+        }
+        
+        // Déplacer les salons qui ne sont pas dans la liste attendue hors catégorie
+        let salonsDeplaces = 0;
+        for (const salon of salons.values()) {
+            const nomNormalise = normaliser(salon.name);
+            if (!nomsAttendues.has(nomNormalise)) {
+                try {
+                    await salon.setParent(null);
+                    rapport.push(`[SALONS] Salon "${salon.name}" déplacé hors catégorie`);
+                    salonsDeplaces++;
+                } catch (erreur) {
+                    rapport.push(`[SALONS] Erreur déplacement "${salon.name}" : ${erreur.message}`);
+                }
+            }
+        }
+        rapport.push(`[SALONS] ${salonsDeplaces} salon(s) déplacé(s) hors catégorie.`);
+        
+        // Renommer et organiser les salons dans leurs catégories
+        for (const catNom in STRUCTURE_SALONS) {
+            const categorie = categories.find(c => normaliser(c.name).includes(catNom));
+            if (!categorie) {
+                rapport.push(`[SALONS] Catégorie "${catNom}" introuvable, passage au suivant.`);
+                continue;
+            }
+            
+            for (const salonAttendu of STRUCTURE_SALONS[catNom]) {
+                // Chercher un salon existant qui correspond
+                const salonExistant = salons.find(s => {
+                    const nomNorm = normaliser(s.name);
+                    const nomAttenduNorm = normaliser(salonAttendu.nom);
+                    return nomNorm === nomAttenduNorm || 
+                           nomNorm.replace(/[|┃]/g, '').trim() === nomAttenduNorm.replace(/[|┃]/g, '').trim();
+                });
+                
+                if (salonExistant) {
+                    // Renommer si nécessaire
+                    if (salonExistant.name !== salonAttendu.nom) {
+                        try {
+                            await salonExistant.setName(salonAttendu.nom);
+                            rapport.push(`[SALONS] Salon renommé : "${salonExistant.name}" → "${salonAttendu.nom}"`);
+                        } catch (erreur) {
+                            rapport.push(`[SALONS] Erreur renommage "${salonAttendu.nom}" : ${erreur.message}`);
+                        }
+                    }
+                    
+                    // Déplacer dans la bonne catégorie si nécessaire
+                    if (salonExistant.parentId !== categorie.id) {
+                        try {
+                            await salonExistant.setParent(categorie.id);
+                            rapport.push(`[SALONS] Salon "${salonAttendu.nom}" déplacé dans "${categorie.name}"`);
+                        } catch (erreur) {
+                            rapport.push(`[SALONS] Erreur déplacement "${salonAttendu.nom}" : ${erreur.message}`);
+                        }
+                    }
+                } else {
+                    // Créer le salon manquant
+                    try {
+                        let type;
+                        switch (salonAttendu.type) {
+                            case 'vocal':
+                                type = ChannelType.GuildVoice;
+                                break;
+                            case 'forum':
+                                type = ChannelType.GuildForum;
+                                break;
+                            case 'annonces':
+                                type = ChannelType.GuildAnnouncement;
+                                break;
+                            default:
+                                type = ChannelType.GuildText;
+                        }
+                        
+                        await guild.channels.create({
+                            name: salonAttendu.nom,
+                            type: type,
+                            parent: categorie.id
+                        });
+                        rapport.push(`[SALONS] Salon créé : "${salonAttendu.nom}" dans "${categorie.name}"`);
+                    } catch (erreur) {
+                        rapport.push(`[SALONS] Erreur création "${salonAttendu.nom}" : ${erreur.message}`);
+                    }
+                }
+            }
+        }
+        rapport.push('[SALONS] Organisation des salons terminée.');
+    } catch (erreur) {
+        rapport.push(`[SALONS] Erreur critique : ${erreur.message}`);
+    }
+}
+
+// ============================================================================
+// VÉRIFICATION DES FONDATEURS
+// ============================================================================
+
+async function verifierFondateurs(guild, rapport) {
+    try {
+        rapport.push('[FONDATEURS] Début de la vérification des fondateurs...');
+        
+        const role = guild.roles.cache.get(ID_ROLE_FONDATION);
+        if (!role) {
+            rapport.push('[FONDATEURS] ERREUR : Rôle Fondation introuvable.');
+            return;
+        }
+
+        let attribues = 0, dejaPossede = 0, erreurs = 0;
+
+        for (const fondateur of FONDATEURS) {
+            try {
+                const membre = await guild.members.fetch(fondateur.id).catch(() => null);
+
+                if (!membre) {
+                    rapport.push(`[FONDATEURS] ${fondateur.nom} : INTROUVABLE`);
+                    erreurs++;
+                    continue;
+                }
+
+                if (membre.roles.cache.has(ID_ROLE_FONDATION)) {
+                    rapport.push(`[FONDATEURS] ${membre.user.username} : DÉJÀ POSSEDE`);
+                    dejaPossede++;
+                } else {
+                    await membre.roles.add(role, 'Attribution automatique par /fixperms');
+                    rapport.push(`[FONDATEURS] ${membre.user.username} : ATTRIBUÉ`);
+                    attribues++;
+                }
+            } catch (erreur) {
+                rapport.push(`[FONDATEURS] ${fondateur.nom} : ERREUR - ${erreur.message}`);
+                erreurs++;
+            }
+        }
+        
+        rapport.push(`[FONDATEURS] Vérification terminée. Attribués : ${attribues}, Déjà possédés : ${dejaPossede}, Erreurs : ${erreures}`);
+    } catch (erreur) {
+        rapport.push(`[FONDATEURS] Erreur critique : ${erreur.message}`);
+    }
+}
+
+// ============================================================================
+// CONSTRUCTEUR DE PERMISSIONS
+// ============================================================================
 
 function creerConstructeurOverwrites(guild) {
     const overwrites = new Map();
@@ -220,7 +477,7 @@ function creerConstructeurOverwrites(guild) {
 }
 
 function staffComplet(builder) {
-    builder.ajouterGroupe(ROLES.STAFF, [
+    builder.ajouterGroupe(ROLES.STAFF.slice(0, 2), [ // Fondation + Administrateur seulement
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.SendMessages,
         PermissionFlagsBits.ReadMessageHistory,
@@ -598,49 +855,18 @@ function detecterModele(salon, guild) {
 }
 
 // ============================================================================
-// COMMANDE PRINCIPALE
+// APPLICATION DES PERMISSIONS
 // ============================================================================
 
-module.exports = {
-    data: new SlashCommandBuilder()
-        .setName('fixperms')
-        .setDescription('Réinitialise les permissions et la hiérarchie des rôles (Admin uniquement)')
-        .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
-        .setDMPermission(false),
-
-    async execute(interaction) {
-        if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
-            return interaction.reply({
-                content: '[ERREUR] Vous devez posséder la permission Administrateur pour exécuter cette commande.'
-            });
-        }
-
-        await interaction.reply({
-            content: '[EN COURS] Vérification de la hiérarchie des rôles et application des permissions...'
-        });
-
-        const guild = interaction.guild;
-        const botMember = guild.members.me;
-
-        if (!botMember.permissions.has(PermissionFlagsBits.Administrator)) {
-            return interaction.editReply({
-                content: '[ERREUR] Le bot doit posséder la permission Administrateur pour appliquer toutes les permissions sans exception.'
-            });
-        }
-
-        // ÉTAPE 1 : Repositionner les rôles (le rôle "." sera placé tout en haut, juste en dessous du bot)
-        await repositionnerRoles(guild);
-
-        // ÉTAPE 2 : Forcer le chargement de tous les rôles et salons
+async function appliquerPermissions(guild, rapport) {
+    try {
+        rapport.push('[PERMISSIONS] Début de l\'application des permissions...');
+        
         await guild.roles.fetch();
         await guild.channels.fetch();
 
-        const rapport = [];
-        const erreurs = [];
         const statistiques = new Map();
-
-        let reussis = 0;
-        let ignores = 0;
+        let reussis = 0, ignores = 0, erreursCount = 0;
 
         const salons = guild.channels.cache
             .filter((salon) => !estFil(salon))
@@ -653,7 +879,7 @@ module.exports = {
         for (const salon of salons.values()) {
             if (!salon.permissionOverwrites || typeof salon.permissionOverwrites.set !== 'function') {
                 ignores++;
-                rapport.push(`[IGNORÉ] ${salon.name || salon.id} — Ce type de salon ne supporte pas les permissions.`);
+                rapport.push(`[PERMISSIONS] IGNORÉ : ${salon.name || salon.id}`);
                 continue;
             }
 
@@ -662,7 +888,7 @@ module.exports = {
             try {
                 await salon.permissionOverwrites.set(
                     modele.overwrites,
-                    `Application du protocole de permissions par ${interaction.user.id}`
+                    'Application du protocole de permissions par /fixperms'
                 );
 
                 reussis++;
@@ -670,89 +896,155 @@ module.exports = {
                 if (!statistiques.has(modele.nom)) {
                     statistiques.set(modele.nom, { reussis: 0, erreurs: 0 });
                 }
-
                 statistiques.get(modele.nom).reussis++;
 
-                rapport.push(
-                    `[SUCCÈS] ${normaliser(salon.name) || salon.id} — ${modele.nom} — ${salon.id}`
-                );
+                rapport.push(`[PERMISSIONS] SUCCÈS : ${salon.name} — ${modele.nom}`);
 
                 await new Promise((resolve) => setTimeout(resolve, 250));
             } catch (erreur) {
                 if (!statistiques.has(modele.nom)) {
                     statistiques.set(modele.nom, { reussis: 0, erreurs: 0 });
                 }
-
                 statistiques.get(modele.nom).erreurs++;
+                erreursCount++;
 
-                erreurs.push({
-                    salonId: salon.id,
-                    salonNom: normaliser(salon.name) || salon.name,
-                    modele: modele.nom,
-                    message: erreur.message
-                });
-
-                rapport.push(
-                    `[ERREUR] ${normaliser(salon.name) || salon.id} — ${modele.nom} — ${salon.id}\n${erreur.message}`
-                );
+                rapport.push(`[PERMISSIONS] ERREUR : ${salon.name} — ${modele.nom} — ${erreur.message}`);
             }
         }
 
-        const lignesFinales = [
-            '================================================================',
-            'DIVISION VANGUARD — RAPPORT DE RÉINITIALISATION DES PERMISSIONS',
-            '================================================================',
-            '',
-            `Salons traités avec succès : ${reussis}`,
-            `Salons ignorés : ${ignores}`,
-            `Erreurs rencontrées : ${erreurs.length}`,
-            '',
-            'DÉTAILS PAR MODÈLE',
-            '----------------------------------------------------------------'
-        ];
-
+        rapport.push('');
+        rapport.push('[PERMISSIONS] RÉSUMÉ');
+        rapport.push(`Salons traités avec succès : ${reussis}`);
+        rapport.push(`Salons ignorés : ${ignores}`);
+        rapport.push(`Erreurs rencontrées : ${erreursCount}`);
+        rapport.push('');
+        rapport.push('DÉTAILS PAR MODÈLE');
         for (const [nom, stats] of statistiques.entries()) {
-            lignesFinales.push(`${nom} : ${stats.reussis} succès, ${stats.erreurs} erreur(s)`);
+            rapport.push(`${nom} : ${stats.reussis} succès, ${stats.erreurs} erreur(s)`);
+        }
+        
+        rapport.push('[PERMISSIONS] Application des permissions terminée.');
+    } catch (erreur) {
+        rapport.push(`[PERMISSIONS] Erreur critique : ${erreur.message}`);
+    }
+}
+
+// ============================================================================
+// COMMANDE PRINCIPALE
+// ============================================================================
+
+module.exports = {
+    data: new SlashCommandBuilder()
+        .setName('fixperms')
+        .setDescription('Réinitialisation complète : rôles, salons, permissions et fondateurs')
+        .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+        .setDMPermission(false)
+        .addSubcommand(sub =>
+            sub.setName('tout')
+                .setDescription('Exécuter toutes les opérations (rôles + salons + permissions + fondateurs)')
+        )
+        .addSubcommand(sub =>
+            sub.setName('roles')
+                .setDescription('Repositionner les rôles et déplacer les rôles à supprimer en bas')
+        )
+        .addSubcommand(sub =>
+            sub.setName('salons')
+                .setDescription('Renommer, créer et organiser les salons selon la structure attendue')
+        )
+        .addSubcommand(sub =>
+            sub.setName('permissions')
+                .setDescription('Appliquer les permissions sur tous les salons')
+        )
+        .addSubcommand(sub =>
+            sub.setName('fondateurs')
+                .setDescription('Vérifier et attribuer le rôle Fondation aux membres désignés')
+        ),
+
+    async execute(interaction) {
+        if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
+            return interaction.reply({
+                content: '[ERREUR] Vous devez posséder la permission Administrateur pour exécuter cette commande.',
+                ephemeral: true
+            });
         }
 
-        lignesFinales.push('', 'DÉTAILS COMPLETS', '----------------------------------------------------------------', ...rapport);
+        const sousCommande = interaction.options.getSubcommand();
+        const guild = interaction.guild;
+        const botMember = guild.members.me;
 
-        if (erreurs.length > 0) {
-            lignesFinales.push('', 'ERREURS DÉTAILLÉES', '----------------------------------------------------------------');
-
-            for (const erreur of erreurs) {
-                lignesFinales.push(
-                    `${erreur.salonNom} (${erreur.salonId})`,
-                    `Modèle : ${erreur.modele}`,
-                    `Erreur : ${erreur.message}`,
-                    ''
-                );
-            }
+        if (!botMember.permissions.has(PermissionFlagsBits.Administrator)) {
+            return interaction.reply({
+                content: '[ERREUR] Le bot doit posséder la permission Administrateur.',
+                ephemeral: true
+            });
         }
 
-        lignesFinales.push('', '================================================================');
-        lignesFinales.push(`Rapport généré le ${new Date().toISOString()}`);
-        lignesFinales.push('================================================================');
-
-        const fichier = new AttachmentBuilder(
-            Buffer.from(lignesFinales.join('\n'), 'utf8'),
-            { name: `rapport-permissions-${guild.id}.txt` }
-        );
-
-        let message = `[RAPPORT] Réinitialisation terminée.\n`;
-        message += `Salons traités avec succès : ${reussis}\n`;
-        message += `Salons ignorés : ${ignores}\n`;
-        message += `Erreurs rencontrées : ${erreurs.length}\n\n`;
-
-        if (erreurs.length === 0) {
-            message += '[SUCCÈS] Les permissions et la hiérarchie des rôles ont été appliquées selon le protocole défini.';
-        } else {
-            message += '[ATTENTION] Certaines erreurs sont survenues. Le détail complet est disponible dans le fichier joint.';
-        }
-
-        await interaction.editReply({
-            content: message,
-            files: [fichier]
+        await interaction.reply({
+            content: '[EN COURS] Exécution de la commande /fixperms...'
         });
+
+        const rapport = [];
+        rapport.push('================================================================');
+        rapport.push('DIVISION VANGUARD — RAPPORT FIXPERMS');
+        rapport.push(`Commande : /fixperms ${sousCommande}`);
+        rapport.push(`Date : ${new Date().toISOString()}`);
+        rapport.push(`Exécuté par : ${interaction.user.tag}`);
+        rapport.push('================================================================');
+        rapport.push('');
+
+        try {
+            if (sousCommande === 'tout' || sousCommande === 'roles') {
+                await repositionnerRoles(guild, rapport);
+                rapport.push('');
+            }
+
+            if (sousCommande === 'tout' || sousCommande === 'salons') {
+                await organiserSalons(guild, rapport);
+                rapport.push('');
+            }
+
+            if (sousCommande === 'tout' || sousCommande === 'permissions') {
+                await appliquerPermissions(guild, rapport);
+                rapport.push('');
+            }
+
+            if (sousCommande === 'tout' || sousCommande === 'fondateurs') {
+                await verifierFondateurs(guild, rapport);
+                rapport.push('');
+            }
+
+            rapport.push('================================================================');
+            rapport.push('FIN DU RAPPORT');
+            rapport.push('================================================================');
+
+            const fichier = new AttachmentBuilder(
+                Buffer.from(rapport.join('\n'), 'utf8'),
+                { name: `rapport-fixperms-${guild.id}-${Date.now()}.txt` }
+            );
+
+            const embed = new EmbedBuilder()
+                .setColor(0x2B3A55)
+                .setTitle('FIXPERMS — OPÉRATION TERMINÉE')
+                .setDescription(`La commande \`/fixperms ${sousCommande}\` a été exécutée avec succès.\n\nConsultez le fichier joint pour le rapport détaillé.`)
+                .addFields(
+                    { name: 'Sous-commande', value: sousCommande, inline: true },
+                    { name: 'Exécuté par', value: interaction.user.tag, inline: true },
+                    { name: 'Date', value: `<t:${Math.floor(Date.now() / 1000)}:F>`, inline: true }
+                )
+                .setFooter({ text: 'Division Vanguard — Fixperms' })
+                .setTimestamp();
+
+            await interaction.editReply({
+                content: '[SUCCÈS] Opération terminée. Rapport détaillé ci-joint.',
+                embeds: [embed],
+                files: [fichier]
+            });
+
+        } catch (erreur) {
+            console.error('[FIXPERMS] Erreur critique :', erreur.message);
+            await interaction.editReply({
+                content: `[ERREUR] ${erreur.message}`
+            });
+        }
     }
 };
