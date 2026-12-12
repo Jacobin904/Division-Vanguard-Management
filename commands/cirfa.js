@@ -59,7 +59,7 @@ function creerEmbedsPartie1() {
         .setTitle('ÉTAPE 2 — CHOIX DU STATUT D\'ENGAGEMENT')
         .setDescription('Avant l\'entretien, le candidat doit choisir entre deux statuts. Le recruteur doit expliquer clairement les implications de chaque option.')
         .addFields(
-            { name: 'ENGAGE VOLONTAIRE [EVI]', value: '• Aucune obligation de présence régulière\n• Peut participer aux opérations selon ses disponibilités\n• Idéal pour les membres avec un emploi du temps variable\n• Grade initial : Engagé Volontaire Initial [EVI]\n• Progression plus lente mais sans contrainte', inline: false },
+            { name: 'ENGAGÉ VOLONTAIRE [EVI]', value: '• Aucune obligation de présence régulière\n• Peut participer aux opérations selon ses disponibilités\n• Idéal pour les membres avec un emploi du temps variable\n• Grade initial : Engagé Volontaire Initial [EVI]\n• Progression plus lente mais sans contrainte', inline: false },
             { name: 'SOLDAT [SDT]', value: '• Obligation de participation régulière aux opérations\n• Doit participer activement aux activités de la Division\n• Risque de renvoi après 1 à 2 semaines d\'inactivité (avec préavis)\n• Grade initial : Soldat [SDT]\n• Avantage : Progression plus rapide par le système de mérite', inline: false },
             { name: 'Responsabilité du recruteur', value: 'Le recruteur doit s\'assurer que le candidat comprend parfaitement les engagements liés à chaque statut avant de faire son choix. Ce choix est déterminant pour la suite du parcours.', inline: false }
         )
@@ -113,7 +113,7 @@ function creerEmbedsPartie1() {
     // EMBED 7 : Système de promotion par mérite
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
-        .setTitle('SYSTÈME DE PROMOTION PAR MERITE')
+        .setTitle('SYSTÈME DE PROMOTION PAR MÉRITE')
         .setDescription('Les promotions au sein de la Division Vanguard se font exclusivement par mérite, et non par ancienneté seule.')
         .addFields(
             { name: 'Pour les Soldats [SDT]', value: '1. Participation obligatoire : minimum 2 opérations pour être éligible à une promotion\n2. Rencontre avec l\'État-Major après les 2 OP pour évaluer :\n   • La performance lors des opérations\n   • Le comportement et l\'attitude\n   • La compréhension des protocoles\n   • La motivation et l\'engagement\n3. Décision de promotion par l\'État-Major\n4. Accès aux opérations de niveau supérieur', inline: false },
@@ -127,11 +127,11 @@ function creerEmbedsPartie1() {
     // EMBED 8 : Règles d'inactivité
     embeds.push(new EmbedBuilder()
         .setColor(0x2B3A55)
-        .setTitle('REGLES D\'INACTIVITE — SOLDATS UNIQUEMENT')
+        .setTitle('RÈGLES D\'INACTIVITÉ — SOLDATS UNIQUEMENT')
         .setDescription('Les membres ayant choisi le statut Soldat sont soumis à des règles strictes de présence.')
         .addFields(
             { name: 'Échelle d\'avertissement', value: '• 1 semaine d\'inactivité : Premier avertissement envoyé en message privé\n• 2 semaines d\'inactivité : Second avertissement avec préavis de renvoi\n• Au-delà de 2 semaines : Renvoi possible de l\'unité', inline: false },
-            { name: 'Modèle de préavis de renvoi', value: '« [PREAVIS DE RENVOI]\n\nBonjour [Nom],\n\nNous constatons que vous n\'avez pas participé aux activités de la Division Vanguard depuis [X] semaines.\n\nConformément au règlement, les membres ayant choisi le statut Soldat doivent maintenir une participation régulière.\n\nVous avez un délai de [48h/72h] pour justifier votre absence ou reprendre les activités.\n\nPassé ce délai, votre statut sera réévalué et vous pourriez être renvoyé de l\'unité.\n\nCordialement,\nL\'État-Major de la Division Vanguard »', inline: false },
+            { name: 'Modèle de préavis de renvoi', value: '« [PRÉAVIS DE RENVOI]\n\nBonjour [Nom],\n\nNous constatons que vous n\'avez pas participé aux activités de la Division Vanguard depuis [X] semaines.\n\nConformément au règlement, les membres ayant choisi le statut Soldat doivent maintenir une participation régulière.\n\nVous avez un délai de [48h/72h] pour justifier votre absence ou reprendre les activités.\n\nPassé ce délai, votre statut sera réévalué et vous pourriez être renvoyé de l\'unité.\n\nCordialement,\nL\'État-Major de la Division Vanguard »', inline: false },
             { name: 'Exceptions', value: 'Les absences justifiées (études, travail, raisons personnelles) doivent être communiquées au préalable via le salon des demandes de permission. Les membres en congé autorisé ne sont pas concernés par ces règles.', inline: false }
         )
         .setFooter({ text: 'Division Vanguard — CIRFA — Partie 8/9' })
@@ -247,7 +247,7 @@ function creerEmbedsPartie2() {
     // EMBED 7 : Règles d'engagement
     embeds.push(new EmbedBuilder()
         .setColor(0x3B4228)
-        .setTitle('REGLES D\'ENGAGEMENT ET CONDUITE')
+        .setTitle('RÈGLES D\'ENGAGEMENT ET CONDUITE')
         .setDescription('Les règles d\'engagement (ROE) définissent le cadre dans lequel les militaires peuvent utiliser la force pendant les opérations.')
         .addFields(
             { name: 'Principes fondamentaux', value: '• Ne tirer qu\'en cas de menace confirmée\n• Identifier clairement la cible avant d\'engager le combat\n• Respecter les civils et les infrastructures non-militaires\n• Ne jamais utiliser une force excessive\n• Rendre des comptes sur chaque engagement', inline: false },
