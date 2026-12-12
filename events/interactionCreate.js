@@ -18,7 +18,6 @@ module.exports = {
                 return;
             }
 
-            // Gestion des cooldowns
             if (command.cooldown) {
                 const cleCooldown = `${interaction.commandName}-${interaction.user.id}`;
                 const maintenant = Date.now();
@@ -47,7 +46,6 @@ module.exports = {
                 setTimeout(() => cooldowns.delete(cleCooldown), command.cooldown * 1000);
             }
 
-            // Exécution de la commande
             try {
                 await command.execute(interaction, client);
             } catch (erreur) {
@@ -81,12 +79,13 @@ module.exports = {
             const customId = interaction.customId;
 
             try {
-                // Boutons CIRFA (tickets de formation)
+                // Boutons CIRFA (tickets de formation) — PRIORITÉ HAUTE
                 if (customId === 'cirfa_ouvrir_ticket' || customId === 'cirfa_fermer_ticket') {
                     const cirfaCommand = client.commands.get('cirfa');
                     if (cirfaCommand && typeof cirfaCommand.handleButton === 'function') {
                         await cirfaCommand.handleButton(interaction, client);
                     } else {
+                        console.error('[INTERACTION] Commande CIRFA introuvable ou handleButton manquant');
                         await interaction.reply({
                             content: '[ERREUR] Le système de tickets CIRFA n\'est pas disponible.',
                             ephemeral: true
@@ -146,7 +145,6 @@ module.exports = {
                     return;
                 }
 
-                // Bouton inconnu
                 console.warn(`[INTERACTION] Bouton inconnu : ${customId}`);
 
             } catch (erreur) {
