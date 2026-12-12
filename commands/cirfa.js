@@ -16,18 +16,37 @@ const {
 // ============================================================================
 
 const ROLES_CIRFA = [
-    '1503124531391365203', // CIRFA (bot)
-    '1504628622969798787', // Centre d'Information et de Recrutement des Forces Armées
-    '1507547514264485969'  // CIRFA spécialité
+    '1503124531391365203',
+    '1504628622969798787',
+    '1507547514264485969'
 ];
 
 const SALON_RENDEZ_VOUS = '1503487120332034089';
-const CATEGORIE_AIDE_RECRUES = '1502321983633887234';
 const SALON_TRANSCRIPTS = '1566071236864512060';
+
+// Noms possibles de la catégorie (le bot cherchera automatiquement)
+const NOMS_CATEGORIE_TICKET = [
+    'aide recrues',
+    'aide-recrues',
+    'aide recrue',
+    'recrutement',
+    'tickets',
+    'ticket'
+];
 
 function aRoleCIRFA(membre) {
     if (!membre) return false;
     return membre.roles.cache.some(role => ROLES_CIRFA.includes(role.id));
+}
+
+function trouverCategorieTickets(guild) {
+    // Cherche une catégorie dont le nom correspond
+    const categorie = guild.channels.cache.find(channel => {
+        if (channel.type !== ChannelType.GuildCategory) return false;
+        const nomNormalise = channel.name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+        return NOMS_CATEGORIE_TICKET.some(nom => nomNormalise.includes(nom));
+    });
+    return categorie;
 }
 
 // ============================================================================
@@ -277,7 +296,6 @@ async function envoyerMessageTicket(interaction) {
     );
 
     try {
-        // Juste le bouton, sans texte (un espace minimal pour satisfaire Discord)
         await salon.send({
             content: ' ',
             components: [bouton]
@@ -304,12 +322,17 @@ async function ouvrirTicket(interaction) {
 
     await interaction.deferReply({ ephemeral: true });
 
-    const categorie = guild.channels.cache.get(CATEGORIE_AIDE_RECRUES);
+    // Cherche la catégorie automatiquement par son nom
+    const categorie = trouverCategorieTickets(guild);
+    
     if (!categorie) {
+        console.error('[CIRFA] Catégorie de tickets introuvable. Noms recherchés :', NOMS_CATEGORIE_TICKET);
         return interaction.editReply({
-            content: '[ERREUR] Catégorie Aide Recrues introuvable.'
+            content: '[ERREUR] Catégorie de tickets introuvable sur le serveur. Veuillez créer une catégorie nommée "Aide Recrues" ou similaire.'
         });
     }
+
+    console.log(`[CIRFA] Catégorie trouvée : "${categorie.name}" (ID: ${categorie.id})`);
 
     const nomSalon = `ticket-formation-${membre.user.username}`.toLowerCase().replace(/\s+/g, '-').substring(0, 100);
 
@@ -317,7 +340,7 @@ async function ouvrirTicket(interaction) {
         const salon = await guild.channels.create({
             name: nomSalon,
             type: ChannelType.GuildText,
-            parent: CATEGORIE_AIDE_RECRUES,
+            parent: categorie.id,
             topic: `Ticket de formation pour ${membre.user.tag} (${membre.id})`,
             permissionOverwrites: [
                 {
@@ -346,7 +369,6 @@ async function ouvrirTicket(interaction) {
             ]
         });
 
-        // EMBED avec les informations et ce à quoi s'attendre
         const embed = new EmbedBuilder()
             .setColor(0x2B3A55)
             .setTitle('TICKET DE FORMATION — CIRFA')
@@ -379,7 +401,7 @@ async function ouvrirTicket(interaction) {
     } catch (erreur) {
         console.error('[CIRFA] Erreur création ticket :', erreur.message);
         await interaction.editReply({
-            content: '[ERREUR] Impossible de créer le ticket. Vérifiez les permissions du bot.'
+            content: `[ERREUR] Impossible de créer le ticket. Détails : ${erreur.message}`
         });
     }
 }
@@ -404,7 +426,6 @@ async function fermerTicket(interaction) {
     try {
         await salon.send({ embeds: [embedFermeture] });
 
-        // Générer le transcript
         const messages = await salon.messages.fetch({ limit: 100 });
         const messagesTriees = Array.from(messages.values()).reverse();
         const transcript = messagesTriees.map(m => {
@@ -414,10 +435,8 @@ async function fermerTicket(interaction) {
             return `[${date}] ${auteur} : ${contenu}`;
         }).join('\n');
 
-        // Envoi du transcript dans le salon dédié
         const salonTranscripts = guild.channels.cache.get(SALON_TRANSCRIPTS);
         if (salonTranscripts) {
-            // Extraction de l'ID du candidat depuis le topic du salon
             const matchId = salon.topic?.match(/\((\d+)\)/);
             const idCandidat = matchId ? matchId[1] : 'Inconnu';
 
