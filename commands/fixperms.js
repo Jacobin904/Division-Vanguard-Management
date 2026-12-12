@@ -15,9 +15,7 @@ const {
 const ROLES = {
     STAFF: [
         '1502329914224017710', // Fondation
-        '1502321921113460827', // Administrateur
-        '1502321894462980257', // Manager de Communauté (à supprimer)
-        '1502321920652345484'  // Directeur (à supprimer)
+        '1502321921113460827'  // Administrateur
     ],
     OFFICIER: [
         '1502321913169707089',
@@ -60,8 +58,7 @@ const ROLES = {
         '1507547514264485969',
         '1504628622969798787'
     ],
-    NOUVEAUX_ARRIVANTS: '1503483501113249792',
-    BOT: '1503484181735276605'
+    NOUVEAUX_ARRIVANTS: '1503483501113249792'
 };
 
 const TOUS_MILITAIRES = [
@@ -72,17 +69,17 @@ const TOUS_MILITAIRES = [
 ];
 
 const HAUT_COMMANDMENT = [
-    ...ROLES.STAFF.slice(0, 2), // Fondation + Administrateur seulement
+    ...ROLES.STAFF,
     ...ROLES.OFFICIER.slice(0, 7)
 ];
 
-// Rôles à déplacer tout en bas de la hiérarchie
+// Rôles à déplacer tout en bas
 const ROLES_A_SUPPRIMER = [
     '1502321894462980257', // Manager de Communauté
     '1502321920652345484'  // Directeur
 ];
 
-// Fondateurs à vérifier
+// Fondateurs
 const FONDATEURS = [
     { id: '1281784488854159421', nom: 'jacobin904' },
     { id: '1416237976043786323', nom: 'Bibibopm' },
@@ -91,7 +88,7 @@ const FONDATEURS = [
 
 const ID_ROLE_FONDATION = '1502329914224017710';
 
-// Structure attendue des salons (catégorie → salons)
+// Structure attendue des salons
 const STRUCTURE_SALONS = {
     'information rp': [
         { nom: '📕┃règles-du-serveur', type: 'texte' },
@@ -105,8 +102,8 @@ const STRUCTURE_SALONS = {
         { nom: '➕┃information', type: 'texte' },
         { nom: '📄┃prendre-rendez-vous', type: 'texte' },
         { nom: '🌍┃général-recrue', type: 'texte' },
-        { nom: 'Vocal Formation I', type: 'vocal' },
-        { nom: 'Vocal Formation II', type: 'vocal' }
+        { nom: '🎙️┃vocal-formation-1', type: 'vocal' },
+        { nom: '🎙️┃vocal-formation-2', type: 'vocal' }
     ],
     'communication generale': [
         { nom: '🌍┃général', type: 'texte' },
@@ -312,7 +309,7 @@ async function organiserSalons(guild, rapport) {
                     const nomNorm = normaliser(s.name);
                     const nomAttenduNorm = normaliser(salonAttendu.nom);
                     return nomNorm === nomAttenduNorm || 
-                           nomNorm.replace(/[|┃]/g, '').trim() === nomAttenduNorm.replace(/[|┃]/g, '').trim();
+                           nomNorm.replace(/[┃|]/g, '').trim() === nomAttenduNorm.replace(/[┃|]/g, '').trim();
                 });
                 
                 if (salonExistant) {
@@ -411,7 +408,7 @@ async function verifierFondateurs(guild, rapport) {
             }
         }
         
-        rapport.push(`[FONDATEURS] Vérification terminée. Attribués : ${attribues}, Déjà possédés : ${dejaPossede}, Erreurs : ${erreures}`);
+        rapport.push(`[FONDATEURS] Vérification terminée. Attribués : ${attribues}, Déjà possédés : ${dejaPossede}, Erreurs : ${erreurs}`);
     } catch (erreur) {
         rapport.push(`[FONDATEURS] Erreur critique : ${erreur.message}`);
     }
@@ -477,7 +474,7 @@ function creerConstructeurOverwrites(guild) {
 }
 
 function staffComplet(builder) {
-    builder.ajouterGroupe(ROLES.STAFF.slice(0, 2), [ // Fondation + Administrateur seulement
+    builder.ajouterGroupe(ROLES.STAFF, [
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.SendMessages,
         PermissionFlagsBits.ReadMessageHistory,
