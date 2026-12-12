@@ -1,6 +1,6 @@
 'use strict';
 
-const { Events, Collection, PermissionFlagsBits } = require('discord.js');
+const { Events, Collection } = require('discord.js');
 
 const cooldowns = new Collection();
 
@@ -115,22 +115,22 @@ module.exports = {
                     const messageCommand = client.commands.get('message');
 
                     if (messageCommand) {
-                        let embedChapitre;
+                        let embedChapitre = null;
                         switch (chapitre) {
                             case '1':
-                                embedChapitre = typeof messageCommand.creerEmbedChapitre1 === 'function' ? messageCommand.creerEmbedChapitre1() : null;
+                                if (typeof messageCommand.creerEmbedChapitre1 === 'function') embedChapitre = messageCommand.creerEmbedChapitre1();
                                 break;
                             case '2':
-                                embedChapitre = typeof messageCommand.creerEmbedChapitre2 === 'function' ? messageCommand.creerEmbedChapitre2() : null;
+                                if (typeof messageCommand.creerEmbedChapitre2 === 'function') embedChapitre = messageCommand.creerEmbedChapitre2();
                                 break;
                             case '3':
-                                embedChapitre = typeof messageCommand.creerEmbedChapitre3 === 'function' ? messageCommand.creerEmbedChapitre3() : null;
+                                if (typeof messageCommand.creerEmbedChapitre3 === 'function') embedChapitre = messageCommand.creerEmbedChapitre3();
                                 break;
                             case '4':
-                                embedChapitre = typeof messageCommand.creerEmbedChapitre4 === 'function' ? messageCommand.creerEmbedChapitre4() : null;
+                                if (typeof messageCommand.creerEmbedChapitre4 === 'function') embedChapitre = messageCommand.creerEmbedChapitre4();
                                 break;
                             case '5':
-                                embedChapitre = typeof messageCommand.creerEmbedChapitre5 === 'function' ? messageCommand.creerEmbedChapitre5() : null;
+                                if (typeof messageCommand.creerEmbedChapitre5 === 'function') embedChapitre = messageCommand.creerEmbedChapitre5();
                                 break;
                         }
 
